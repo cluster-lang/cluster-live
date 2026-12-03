@@ -9,7 +9,7 @@ import src/core/model.cl
 // 11: Card (Flutter Card / SwiftUI GroupBox)
 fn Card(child: Widget, bg_color: string = "#161b22", border_radius: int = 12, padding: int = 16) -> Widget:
     let mut w: Widget = new_widget(11)
-    let mut ch: vector[Widget] = []
+    let ch: vector[Widget] = []
     ch.push(child)
     w.children = ch
     w.bg_color = bg_color

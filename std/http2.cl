@@ -15,7 +15,7 @@ fn _h2_str_to_bytes(s: string) -> vector[int]:
         i = i + 1
     return out
 
-fn _h2_bytes_to_str(b: vector[int], start: int, length: int) -> string:
+fn _h2_bytes_to_str(&b: vector[int], start: int, length: int) -> string:
     if length <= 0:
         return ""
     buf := mem_alloc(length + 1)
@@ -41,7 +41,7 @@ fn _h2_push_u32(&out: vector[int], v: int):
     out.push((v >> 8) & 255)
     out.push(v & 255)
 
-fn _h2_read_u32(b: vector[int], off: int) -> int:
+fn _h2_read_u32(&b: vector[int], off: int) -> int:
     b0 := b[off] & 255
     b1 := b[off + 1] & 255
     b2 := b[off + 2] & 255
@@ -57,7 +57,7 @@ model H2Frame:
     payload: vector[int]
 
 // Encode an HTTP/2 frame with its 9-byte RFC 9113 header.
-fn h2_encode_frame(ftype: int, flags: int, stream_id: int, payload: vector[int]) -> vector[int]:
+fn h2_encode_frame(ftype: int, flags: int, stream_id: int, &payload: vector[int]) -> vector[int]:
     out := vector[int]()
     _h2_push_u24(out, payload.len())
     out.push(ftype & 255)
@@ -70,7 +70,7 @@ fn h2_encode_frame(ftype: int, flags: int, stream_id: int, payload: vector[int])
     return out
 
 // Decode a single HTTP/2 frame starting at offset, returning payload and updating next_off.
-fn h2_decode_frame(buf: vector[int], offset: int, &next_off: int) -> H2Frame:
+fn h2_decode_frame(&buf: vector[int], offset: int, &next_off: int) -> H2Frame:
     if offset < 0 or (offset + 9) > buf.len():
         next_off = offset
         return H2Frame(0, 0, 0, 0, vector[int]())
@@ -159,7 +159,7 @@ fn hpack_encode_int(&out: vector[int], value: int, prefix_bits: int, prefix_flag
         rem = rem >> 7
     out.push(rem & 127)
 
-fn hpack_decode_int(buf: vector[int], &pos: int, prefix_bits: int) -> int:
+fn hpack_decode_int(&buf: vector[int], &pos: int, prefix_bits: int) -> int:
     if pos >= buf.len():
         return -1
     max_p := (1 << prefix_bits) - 1
@@ -185,7 +185,7 @@ fn _hpack_push_str(&out: vector[int], s: string):
         out.push(bs[i])
         i = i + 1
 
-fn _hpack_read_str(buf: vector[int], &pos: int) -> string:
+fn _hpack_read_str(&buf: vector[int], &pos: int) -> string:
     if pos >= buf.len():
         return ""
     slen := hpack_decode_int(buf, pos, 7)
@@ -239,7 +239,7 @@ fn _hpack_find_static_name(k: string) -> int:
     return 0
 
 // Encode name/value header lists using RFC 7541 HPACK indexed + literal representations.
-fn hpack_encode_headers(names: vector[string], values: vector[string]) -> vector[int]:
+fn hpack_encode_headers(&names: vector[string], &values: vector[string]) -> vector[int]:
     out := vector[int]()
     n := names.len()
     if values.len() < n:
@@ -264,7 +264,7 @@ fn hpack_encode_headers(names: vector[string], values: vector[string]) -> vector
     return out
 
 // Decode an HPACK header block into parallel name/value string vectors.
-fn hpack_decode_headers(buf: vector[int], &out_names: vector[string], &out_values: vector[string]) -> int:
+fn hpack_decode_headers(&buf: vector[int], &out_names: vector[string], &out_values: vector[string]) -> int:
     while out_names.len() > 0:
         out_names.pop()
     while out_values.len() > 0:
@@ -310,7 +310,7 @@ fn hpack_decode_headers(buf: vector[int], &out_names: vector[string], &out_value
     return count
 
 // Build an HTTP/2 HEADERS frame (type 1) from header name/value vectors.
-fn h2_build_headers_frame(stream_id: int, names: vector[string], values: vector[string], end_stream: int, end_headers: int) -> vector[int]:
+fn h2_build_headers_frame(stream_id: int, &names: vector[string], &values: vector[string], end_stream: int, end_headers: int) -> vector[int]:
     hpack := hpack_encode_headers(names, values)
     flags := 0
     if end_stream != 0:

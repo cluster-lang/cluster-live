@@ -63,7 +63,7 @@ fn Dialog(title: string, content: Widget, actions: vector[Widget], bg_color: str
     let mut w: Widget = new_widget(23)
     w.text = title
     w.bg_color = bg_color
-    let mut ch: vector[Widget] = []
+    let ch: vector[Widget] = []
     ch.push(content)
     let mut i: int = 0
     while i < len(actions):
@@ -78,7 +78,7 @@ fn Dialog(title: string, content: Widget, actions: vector[Widget], bg_color: str
 fn Drawer(header: Widget, items: vector[Widget], bg_color: string = "#161b22") -> Widget:
     let mut w: Widget = new_widget(36)
     w.bg_color = bg_color
-    let mut ch: vector[Widget] = []
+    let ch: vector[Widget] = []
     ch.push(header)
     let mut i: int = 0
     while i < len(items):
@@ -93,7 +93,7 @@ fn BottomSheet(child: Widget, is_open: bool = true, on_close: string = "", bg_co
     w.is_checked = is_open
     w.on_click = on_close
     w.bg_color = bg_color
-    let mut ch: vector[Widget] = []
+    let ch: vector[Widget] = []
     ch.push(child)
     w.children = ch
     return w
@@ -129,7 +129,7 @@ fn Rating(value: int = 5, max_value: int = 5, color: string = "#f1e05a", font_si
 fn Tooltip(message: string, child: Widget) -> Widget:
     let mut w: Widget = new_widget(43)
     w.text = message
-    let mut ch: vector[Widget] = []
+    let ch: vector[Widget] = []
     ch.push(child)
     w.children = ch
     return w

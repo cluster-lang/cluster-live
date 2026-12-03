@@ -262,3 +262,232 @@ fn gemm_q4_0(act: tensor, n_cols: int, &qnibbles: vector[int], &scales: vector[f
             c = c + 1
         r = r + 1
     return out
+
+// ----------------------------------------------------------------------------
+// Day 9 (H6.1/H6.2): Packed DType Conversions (f16, bf16, f8_e4m3, q8_0, q4_0)
+// and Cache-Tiled GEMM Fallback
+// ----------------------------------------------------------------------------
+
+fn float_to_f32_bits(x: float) -> int:
+    if x == 0.0:
+        return 0
+    let mut sign: int = 0
+    let mut ax: float = x
+    if ax < 0.0:
+        sign = 1
+        ax = -ax
+    // Normalize into [1.0, 2.0) via power-of-2 scaling
+    let mut e: int = 127
+    while ax >= 2.0 and e < 254:
+        ax = ax * 0.5
+        e = e + 1
+    while ax < 1.0 and e > 1:
+        ax = ax * 2.0
+        e = e - 1
+    if ax < 1.0:
+        sub := to_int(ax * 8388608.0 + 0.5) & 8388607
+        return (sign << 31) | sub
+    mant := to_int((ax - 1.0) * 8388608.0 + 0.5) & 8388607
+    return (sign << 31) | ((e & 255) << 23) | mant
+
+fn f32_bits_to_float(bits: int) -> float:
+    b := bits & 4294967295
+    if (b & 2147483647) == 0:
+        return 0.0
+    sign := (b >> 31) & 1
+    exp_b := (b >> 23) & 255
+    mant := b & 8388607
+    let mut val: float = 0.0
+    if exp_b == 0:
+        val = to_float(mant) / 8388608.0
+        val = val * pow(2.0, -126.0)
+    else:
+        val = 1.0 + (to_float(mant) / 8388608.0)
+        val = val * pow(2.0, to_float(exp_b - 127))
+    if sign == 1:
+        return -val
+    return val
+
+fn f32_to_bf16(x: float) -> int:
+    b := float_to_f32_bits(x)
+    // Round-to-nearest-even upper 16 bits
+    rnd := ((b >> 16) & 1) + 32767
+    return ((b + rnd) >> 16) & 65535
+
+fn bf16_to_f32(h: int) -> float:
+    return f32_bits_to_float((h & 65535) << 16)
+
+fn f32_to_f16(x: float) -> int:
+    b := float_to_f32_bits(x)
+    sign := (b >> 16) & 32768
+    exp_f := (b >> 23) & 255
+    mant := b & 8388607
+    if exp_f == 0:
+        return sign
+    e16 := exp_f - 127 + 15
+    if e16 >= 31:
+        return sign | 31744
+    if e16 <= 0:
+        return sign
+    return sign | ((e16 & 31) << 10) | ((mant >> 13) & 1023)
+
+fn f16_to_f32(h: int) -> float:
+    sign := (h >> 15) & 1
+    exp16 := (h >> 10) & 31
+    mant16 := h & 1023
+    if exp16 == 0 and mant16 == 0:
+        return 0.0
+    let mut val: float = 0.0
+    if exp16 == 0:
+        val = (to_float(mant16) / 1024.0) * pow(2.0, -14.0)
+    else:
+        val = (1.0 + to_float(mant16) / 1024.0) * pow(2.0, to_float(exp16 - 15))
+    if sign == 1:
+        return -val
+    return val
+
+fn f32_to_f8_e4m3(x: float) -> int:
+    if x == 0.0:
+        return 0
+    let mut sign: int = 0
+    let mut ax: float = x
+    if ax < 0.0:
+        sign = 128
+        ax = -ax
+    if ax > 448.0:
+        ax = 448.0
+    let mut e: int = 7
+    while ax >= 2.0 and e < 15:
+        ax = ax * 0.5
+        e = e + 1
+    while ax < 1.0 and e > 1:
+        ax = ax * 2.0
+        e = e - 1
+    if ax < 1.0:
+        sub := to_int(ax * 8.0 + 0.5) & 7
+        return sign | sub
+    m := to_int((ax - 1.0) * 8.0 + 0.5) & 7
+    return sign | ((e & 15) << 3) | m
+
+fn f8_e4m3_to_f32(b: int) -> float:
+    v := b & 255
+    if (v & 127) == 0:
+        return 0.0
+    sign := (v >> 7) & 1
+    exp4 := (v >> 3) & 15
+    mant3 := v & 7
+    let mut val: float = 0.0
+    if exp4 == 0:
+        val = (to_float(mant3) / 8.0) * pow(2.0, -6.0)
+    else:
+        val = (1.0 + to_float(mant3) / 8.0) * pow(2.0, to_float(exp4 - 7))
+    if sign == 1:
+        return -val
+    return val
+
+fn quantize_q8_0(w: tensor, &q_out: vector[int], &scales_out: vector[float]):
+    // Quantizes NxK weight matrix W(K rows x N cols or C cols) column-major blocks of 32
+    K := w.rows()
+    N := w.cols()
+    blocks_per_col := (K + 31) / 32
+    let mut c: int = 0
+    while c < N:
+        let mut b: int = 0
+        while b < blocks_per_col:
+            let mut max_abs: float = 0.0
+            let mut e: int = 0
+            while e < 32:
+                k := b * 32 + e
+                if k < K:
+                    v := fabs(w.get(k, c))
+                    if v > max_abs: max_abs = v
+                e = e + 1
+            let mut scale: float = max_abs / 127.0
+            if scale < 0.00000001: scale = 1.0
+            list_push(scales_out, scale)
+            inv_s := 1.0 / scale
+            e = 0
+            while e < 32:
+                k := b * 32 + e
+                if k < K:
+                    let mut qv: int = to_int(round(w.get(k, c) * inv_s))
+                    if qv > 127: qv = 127
+                    if qv < -127: qv = -127
+                    list_push(q_out, qv)
+                else:
+                    list_push(q_out, 0)
+                e = e + 1
+            b = b + 1
+        c = c + 1
+
+fn quantize_q4_0(w: tensor, &qnibbles_out: vector[int], &scales_out: vector[float]):
+    K := w.rows()
+    N := w.cols()
+    blocks_per_col := (K + 31) / 32
+    let mut c: int = 0
+    while c < N:
+        let mut b: int = 0
+        while b < blocks_per_col:
+            let mut max_abs: float = 0.0
+            let mut e: int = 0
+            while e < 32:
+                k := b * 32 + e
+                if k < K:
+                    v := fabs(w.get(k, c))
+                    if v > max_abs: max_abs = v
+                e = e + 1
+            let mut scale: float = max_abs / 7.0
+            if scale < 0.00000001: scale = 1.0
+            list_push(scales_out, scale)
+            inv_s := 1.0 / scale
+            let mut bi: int = 0
+            while bi < 16:
+                k0 := b * 32 + bi * 2
+                k1 := k0 + 1
+                let mut q0: int = 8
+                let mut q1: int = 8
+                if k0 < K:
+                    q0 = to_int(round(w.get(k0, c) * inv_s)) + 8
+                    if q0 < 0: q0 = 0
+                    if q0 > 15: q0 = 15
+                if k1 < K:
+                    q1 = to_int(round(w.get(k1, c) * inv_s)) + 8
+                    if q1 < 0: q1 = 0
+                    if q1 > 15: q1 = 15
+                list_push(qnibbles_out, (q0 & 15) | ((q1 & 15) << 4))
+                bi = bi + 1
+            b = b + 1
+        c = c + 1
+
+fn gemm_tiled(a: tensor, b: tensor, tile: int = 16) -> tensor:
+    M := a.rows()
+    K := a.cols()
+    N := b.cols()
+    out := tensor_zeros(M, N)
+    let mut ii: int = 0
+    while ii < M:
+        let mut kk: int = 0
+        while kk < K:
+            let mut jj: int = 0
+            while jj < N:
+                i_end := ii + tile
+                if i_end > M: i_end = M
+                k_end := kk + tile
+                if k_end > K: k_end = K
+                j_end := jj + tile
+                if j_end > N: j_end = N
+                let mut i: int = ii
+                while i < i_end:
+                    let mut k: int = kk
+                    while k < k_end:
+                        av := a.get(i, k)
+                        let mut j: int = jj
+                        while j < j_end:
+                            out.set(i, j, out.get(i, j) + av * b.get(k, j))
+                            j = j + 1
+                        k = k + 1
+                    i = i + 1
+                jj = jj + tile
+            kk = kk + tile
+        ii = ii + tile
+    return out

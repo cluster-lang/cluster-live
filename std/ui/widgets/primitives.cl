@@ -74,7 +74,7 @@ fn Spacer(flex: int = 1) -> Widget:
 // Center (Flutter Center / SwiftUI Center)
 fn Center(child: Widget) -> Widget:
     let mut w: Widget = new_widget(16)
-    let mut ch: vector[Widget] = []
+    let ch: vector[Widget] = []
     ch.push(child)
     w.children = ch
     return w

@@ -57,7 +57,7 @@ fn adamw_step_tensor(opt: AdamW, state: AdamWState, param: Tensor, grad: Tensor)
             p := param.get(r, c)
             
             // Decoupled weight decay: p = p - lr * weight_decay * p
-            let mut p_decayed: float = p - opt.lr * opt.weight_decay * p
+            p_decayed := p - opt.lr * opt.weight_decay * p
             
             // First moment: m = beta1 * m + (1 - beta1) * g
             m_val := opt.beta1 * state.m.get(r, c) + (1.0 - opt.beta1) * g
@@ -127,3 +127,99 @@ fn clip_gradient_norm(grad: Tensor, max_norm: float) -> float:
     if current_norm > max_norm and max_norm > 0.0:
         grad.clip(max_norm)
     return current_norm
+
+// ============================================================================
+// Day 9 (H6.3): Muon Optimizer (Newton-Schulz Orthogonalized Momentum)
+// ============================================================================
+
+model MuonState:
+    lr: float
+    momentum: float
+    ns_steps: int
+
+fn muon_new(lr: float = 0.02, momentum: float = 0.95, ns_steps: int = 5) -> MuonState:
+    return MuonState(lr=lr, momentum=momentum, ns_steps=ns_steps)
+
+fn _muon_newton_schulz_vec(&g: vector[float], rows: int, cols: int, steps: int) -> vector[float]:
+    // Quintic Newton-Schulz orthogonalization: X <- a*X + b*(X X^T)X + c*((X X^T)^2)X
+    a := 3.4445
+    b := -4.7750
+    c := 2.0315
+    n := rows * cols
+    let mut norm_sq: float = 0.0
+    let mut i: int = 0
+    while i < n:
+        norm_sq = norm_sq + g[i] * g[i]
+        i = i + 1
+    inv_n := 1.0 / (sqrt(norm_sq) + 0.0000001)
+    let x: vector[float] = []
+    i = 0
+    while i < n:
+        x.push(g[i] * inv_n)
+        i = i + 1
+    let mut st: int = 0
+    while st < steps:
+        // A = X @ X^T (rows x rows)
+        let aa: vector[float] = []
+        let mut r: int = 0
+        while r < rows:
+            let mut cc: int = 0
+            while cc < rows:
+                let mut acc: float = 0.0
+                let mut k: int = 0
+                while k < cols:
+                    acc = acc + x[r * cols + k] * x[cc * cols + k]
+                    k = k + 1
+                aa.push(acc)
+                cc = cc + 1
+            r = r + 1
+        // A2 = A @ A
+        let a2: vector[float] = []
+        r = 0
+        while r < rows:
+            let mut cc: int = 0
+            while cc < rows:
+                let mut acc: float = 0.0
+                let mut k: int = 0
+                while k < rows:
+                    acc = acc + aa[r * rows + k] * aa[k * rows + cc]
+                    k = k + 1
+                a2.push(acc)
+                cc = cc + 1
+            r = r + 1
+        // B = b*A + c*A2; X_new = a*X + B @ X
+        let xnew: vector[float] = []
+        r = 0
+        while r < rows:
+            let mut k: int = 0
+            while k < cols:
+                let mut bx: float = 0.0
+                let mut m: int = 0
+                while m < rows:
+                    brm := b * aa[r * rows + m] + c * a2[r * rows + m]
+                    bx = bx + brm * x[m * cols + k]
+                    m = m + 1
+                xnew.push(a * x[r * cols + k] + bx)
+                k = k + 1
+            r = r + 1
+        i = 0
+        while i < n:
+            x[i] = xnew[i]
+            i = i + 1
+        st = st + 1
+    return x
+
+fn muon_step_vec(&opt: MuonState, &param: vector[float], &grad: vector[float], &vel: vector[float], rows: int, cols: int):
+    n := rows * cols
+    while len(vel) < n: vel.push(0.0)
+    let buf: vector[float] = []
+    let mut i: int = 0
+    while i < n:
+        vel[i] = opt.momentum * vel[i] + grad[i]
+        buf.push(grad[i] + opt.momentum * vel[i])
+        i = i + 1
+    orth := _muon_newton_schulz_vec(buf, rows, cols, opt.ns_steps)
+    i = 0
+    while i < n:
+        param[i] = param[i] - opt.lr * orth[i]
+        i = i + 1
