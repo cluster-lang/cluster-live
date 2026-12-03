@@ -36,7 +36,7 @@ model CldDoc:
 // ------------------------------------------------------------------------------
 
 fn cld_split(text: string, delim: string) -> vector[string]:
-    let mut parts: vector[string] = []
+    let parts: vector[string] = []
     let mut buf: string = ""
     let mut i: int = 0
     let text_len: int = len(text)
@@ -485,7 +485,7 @@ fn cld_parse_file(filepath: string) -> CldDoc:
 // Binary Packing (.clb bundle format)
 // ------------------------------------------------------------------------------
 
-fn cld_pack(doc: CldDoc) -> string:
+fn cld_pack(&doc: CldDoc) -> string:
     let mut out: string = "CLD/1.0\n"
     out = out + "META|" + doc.meta.title + "|" + doc.meta.author + "|" + doc.meta.date + "|" + doc.meta.layout + "|" + doc.meta.tags + "|" + doc.meta.slug + "|" + doc.meta.description + "\n"
     out = out + "BLOCKS_COUNT|" + str(len(doc.blocks)) + "\n"
@@ -540,7 +540,7 @@ fn cld_unpack(raw_bytes: string) -> CldDoc:
 
     return doc
 
-fn cld_save_binary(filepath: string, doc: CldDoc) -> int:
+fn cld_save_binary(filepath: string, &doc: CldDoc) -> int:
     packed := cld_pack(doc)
     return file_write(filepath, packed)
 
@@ -554,7 +554,7 @@ fn cld_load_binary(filepath: string) -> CldDoc:
 // HTML Rendering & Astro Islands Generation
 // ------------------------------------------------------------------------------
 
-fn cld_render_blocks(doc: CldDoc) -> string:
+fn cld_render_blocks(&doc: CldDoc) -> string:
     let mut out: string = ""
     let mut in_list: int = 0
     let mut bi: int = 0
@@ -685,8 +685,8 @@ fn cld_render_blocks(doc: CldDoc) -> string:
                 out = out + "</div>\n"
             elif b.kind == "tabs":
                 tb_lines := cld_split(b.content, "\n")
-                let mut tab_names: vector[string] = []
-                let mut tab_bodies: vector[string] = []
+                let tab_names: vector[string] = []
+                let tab_bodies: vector[string] = []
                 let mut cur_body: string = ""
                 let mut ti: int = 0
                 while ti < len(tb_lines):
@@ -799,7 +799,7 @@ fn cld_template_replace(layout: string, key: string, val: string) -> string:
         out = out + substring(layout, chunk_start, llen - chunk_start)
     return out
 
-fn cld_render_page(doc: CldDoc, layout_html: string) -> string:
+fn cld_render_page(&doc: CldDoc, layout_html: string) -> string:
     body_html := cld_render_blocks(doc)
     let mut res: string = layout_html
     res = cld_template_replace(res, "content", body_html)

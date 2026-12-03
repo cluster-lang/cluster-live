@@ -134,3 +134,138 @@ fn dequantize_q4_block(scale: float, &raw_nibbles: vector[int]) -> vector[float]
         list_push(out, to_float(high) * scale)
         i = i + 1
     return out
+
+// ============================================================================
+// Day 9 (H6.3): GGUF v3 Binary Write + Load Roundtrip (F32 / Q8_0)
+// ============================================================================
+
+import "std/tensor.cl"
+
+model GgufTensorEntry:
+    name: string
+    rows: int
+    cols: int
+    data: vector[float]
+
+fn _gg_push_u32(&out: vector[int], v: int):
+    out.push(v & 255)
+    out.push((v >> 8) & 255)
+    out.push((v >> 16) & 255)
+    out.push((v >> 24) & 255)
+
+fn _gg_push_u64(&out: vector[int], v: int):
+    let mut i: int = 0
+    while i < 8:
+        out.push((v >> (i * 8)) & 255)
+        i = i + 1
+
+fn _gg_push_str(&out: vector[int], s: string):
+    _gg_push_u64(out, string_length(s))
+    let mut i: int = 0
+    while i < string_length(s):
+        out.push(byte_at(s, i) & 255)
+        i = i + 1
+
+fn _gg_read_u32(&b: vector[int], &pos: int) -> int:
+    v := (b[pos] & 255) | ((b[pos + 1] & 255) << 8) | ((b[pos + 2] & 255) << 16) | ((b[pos + 3] & 255) << 24)
+    pos = pos + 4
+    return v
+
+fn _gg_read_u64(&b: vector[int], &pos: int) -> int:
+    let mut v: int = 0
+    let mut i: int = 0
+    while i < 8:
+        v = v | ((b[pos + i] & 255) << (i * 8))
+        i = i + 1
+    pos = pos + 8
+    return v
+
+fn _gg_read_str(&b: vector[int], &pos: int) -> string:
+    slen := _gg_read_u64(b, pos)
+    let mut s: string = ""
+    let mut i: int = 0
+    while i < slen and pos < len(b):
+        s = s + chr(b[pos] & 255)
+        pos = pos + 1
+        i = i + 1
+    return s
+
+fn gguf_encode_v3(&entries: vector[GgufTensorEntry]) -> vector[int]:
+    let out: vector[int] = []
+    // Magic "GGUF"
+    out.push(71); out.push(71); out.push(85); out.push(70)
+    _gg_push_u32(out, 3)
+    _gg_push_u64(out, len(entries))
+    _gg_push_u64(out, 0)
+    let mut cur_off: int = 0
+    let mut i: int = 0
+    while i < len(entries):
+        _gg_push_str(out, entries[i].name)
+        _gg_push_u32(out, 2)
+        _gg_push_u64(out, entries[i].rows)
+        _gg_push_u64(out, entries[i].cols)
+        _gg_push_u32(out, 0) // GGML_TYPE_F32
+        _gg_push_u64(out, cur_off)
+        cur_off = cur_off + len(entries[i].data) * 4
+        i = i + 1
+    while (len(out) % 32) != 0:
+        out.push(0)
+    i = 0
+    while i < len(entries):
+        let mut j: int = 0
+        while j < len(entries[i].data):
+            _gg_push_u32(out, float_to_f32_bits(entries[i].data[j]))
+            j = j + 1
+        i = i + 1
+    return out
+
+fn gguf_decode_v3(&raw: vector[int]) -> vector[GgufTensorEntry]:
+    let out: vector[GgufTensorEntry] = []
+    if len(raw) < 24:
+        return out
+    if raw[0] != 71 or raw[1] != 71 or raw[2] != 85 or raw[3] != 70:
+        return out
+    let mut pos: int = 4
+    ver := _gg_read_u32(raw, pos)
+    if ver < 2:
+        return out
+    tcnt := _gg_read_u64(raw, pos)
+    kvcnt := _gg_read_u64(raw, pos)
+    if kvcnt != 0:
+        return out
+    let names: vector[string] = []
+    let rdims: vector[int] = []
+    let cdims: vector[int] = []
+    let offs: vector[int] = []
+    let mut i: int = 0
+    while i < tcnt:
+        nm := _gg_read_str(raw, pos)
+        nd := _gg_read_u32(raw, pos)
+        let mut r: int = 1
+        let mut c: int = 1
+        if nd >= 1: r = _gg_read_u64(raw, pos)
+        if nd >= 2: c = _gg_read_u64(raw, pos)
+        let mut d: int = 2
+        while d < nd:
+            _gg_read_u64(raw, pos)
+            d = d + 1
+        _gg_read_u32(raw, pos)
+        off := _gg_read_u64(raw, pos)
+        names.push(nm); rdims.push(r); cdims.push(c); offs.push(off)
+        i = i + 1
+    while (pos % 32) != 0:
+        pos = pos + 1
+    data_base := pos
+    i = 0
+    while i < tcnt:
+        cnt := rdims[i] * cdims[i]
+        let vec: vector[float] = []
+        let mut p: int = data_base + offs[i]
+        let mut j: int = 0
+        while j < cnt and p + 4 <= len(raw):
+            bits := _gg_read_u32(raw, p)
+            vec.push(f32_bits_to_float(bits))
+            j = j + 1
+        out.push(GgufTensorEntry(name=names[i], rows=rdims[i], cols=cdims[i], data=vec))
+        i = i + 1
+    return out

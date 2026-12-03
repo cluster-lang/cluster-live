@@ -11,7 +11,7 @@ fn AppBar(title: string, leading: Widget, trailing: Widget, bg_color: string = "
     let mut w: Widget = new_widget(19)
     w.text = title
     w.bg_color = bg_color
-    let mut ch: vector[Widget] = []
+    let ch: vector[Widget] = []
     ch.push(leading)
     ch.push(trailing)
     w.children = ch
@@ -50,7 +50,7 @@ fn NavigationRail(header: Widget, items: vector[Widget], active_index: int = 0, 
     w.active_index = active_index
     w.width = width
     w.bg_color = bg_color
-    let mut ch: vector[Widget] = []
+    let ch: vector[Widget] = []
     ch.push(header)
     let mut i: int = 0
     while i < len(items):

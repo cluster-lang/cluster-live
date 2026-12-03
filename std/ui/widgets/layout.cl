@@ -30,7 +30,7 @@ fn HStack(children: vector[Widget], spacing: int = 8, padding: int = 0) -> Widge
 // Box / Container (Flutter Container / SwiftUI Frame)
 fn Box(child: Widget, width: int = 0, height: int = 0, padding: int = 0, bg_color: string = "", border_radius: int = 0) -> Widget:
     let mut w: Widget = new_widget(5)
-    let mut ch: vector[Widget] = []
+    let ch: vector[Widget] = []
     ch.push(child)
     w.children = ch
     w.width = width
@@ -71,7 +71,7 @@ fn Wrap(children: vector[Widget], spacing: int = 8) -> Widget:
 // Expanded (Flutter Expanded / SwiftUI frame(maxWidth: .infinity))
 fn Expanded(child: Widget, flex: int = 1) -> Widget:
     let mut w: Widget = new_widget(18)
-    let mut ch: vector[Widget] = []
+    let ch: vector[Widget] = []
     ch.push(child)
     w.children = ch
     w.flex = flex
@@ -82,7 +82,7 @@ fn Expanded(child: Widget, flex: int = 1) -> Widget:
 fn Scaffold(app_bar: Widget, body: Widget, bottom_bar: Widget, fab: Widget, bg_color: string = "#0d1117") -> Widget:
     let mut w: Widget = new_widget(29)
     w.bg_color = bg_color
-    let mut ch: vector[Widget] = []
+    let ch: vector[Widget] = []
     ch.push(app_bar)
     ch.push(body)
     ch.push(bottom_bar)
@@ -94,7 +94,7 @@ fn Scaffold(app_bar: Widget, body: Widget, bottom_bar: Widget, fab: Widget, bg_c
 fn ScrollView(child: Widget, is_horizontal: bool = false) -> Widget:
     let mut w: Widget = new_widget(30)
     w.is_checked = is_horizontal
-    let mut ch: vector[Widget] = []
+    let ch: vector[Widget] = []
     ch.push(child)
     w.children = ch
     return w

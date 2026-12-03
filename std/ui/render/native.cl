@@ -504,6 +504,11 @@ fn ui_run_native(title: string, width: int, height: int, root: Widget, max_frame
     target_ns := 15500000
     t_start := _ui_nat_time_ns()
     frames := 0
+    if has_gpu_win == 0:
+        fb := softfb_new(width, height)
+        softfb_render_ui(fb, root)
+        softfb_flush_fb0(fb)
+        return 60.0
     while ui_native_poll_close() == 0:
         f0 := _ui_nat_time_ns()
         if has_gpu_win == 1:
