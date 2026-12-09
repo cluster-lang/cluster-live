@@ -26,35 +26,35 @@ fn cls_new(name: string) -> ClsSchema:
     let err_list: vector[string] = []
     return ClsSchema(name, f_list, err_list)
 
-fn cls_add_int(s: ClsSchema, name: string, req: int, min_v: int, max_v: int) -> void:
+fn cls_add_int(&s: ClsSchema, name: string, req: int, min_v: int, max_v: int) -> void:
     let empty_enums: vector[string] = []
     rule := ClsFieldRule(name, "int", req, min_v, max_v, 0, 0, "", empty_enums)
     s.fields.push(rule)
 
-fn cls_add_string(s: ClsSchema, name: string, req: int, min_l: int, max_l: int, must_have: string) -> void:
+fn cls_add_string(&s: ClsSchema, name: string, req: int, min_l: int, max_l: int, must_have: string) -> void:
     let empty_enums: vector[string] = []
     rule := ClsFieldRule(name, "string", req, 0, 0, min_l, max_l, must_have, empty_enums)
     s.fields.push(rule)
 
-fn cls_add_float(s: ClsSchema, name: string, req: int) -> void:
+fn cls_add_float(&s: ClsSchema, name: string, req: int) -> void:
     let empty_enums: vector[string] = []
     rule := ClsFieldRule(name, "float", req, 0, 0, 0, 0, "", empty_enums)
     s.fields.push(rule)
 
-fn cls_add_bool(s: ClsSchema, name: string, req: int) -> void:
+fn cls_add_bool(&s: ClsSchema, name: string, req: int) -> void:
     let empty_enums: vector[string] = []
     rule := ClsFieldRule(name, "bool", req, 0, 0, 0, 0, "", empty_enums)
     s.fields.push(rule)
 
-fn cls_add_enum(s: ClsSchema, name: string, req: int, options: vector[string]) -> void:
+fn cls_add_enum(&s: ClsSchema, name: string, req: int, options: vector[string]) -> void:
     rule := ClsFieldRule(name, "enum", req, 0, 0, 0, 0, "", options)
     s.fields.push(rule)
 
-fn cls_clear_errors(s: ClsSchema) -> void:
+fn cls_clear_errors(&s: ClsSchema) -> void:
     let fresh: vector[string] = []
     s.errors = fresh
 
-fn cls_validate(s: ClsSchema, doc: ClbDoc) -> int:
+fn cls_validate(&s: ClsSchema, &doc: ClbDoc) -> int:
     cls_clear_errors(s)
     let mut is_valid: int = 1
     let mut i: int = 0
@@ -106,7 +106,7 @@ fn cls_validate(s: ClsSchema, doc: ClbDoc) -> int:
         
     return is_valid
 
-fn cls_get_errors(s: ClsSchema) -> string:
+fn cls_get_errors(&s: ClsSchema) -> string:
     let mut out: string = ""
     let mut i: int = 0
     while i < len(s.errors):
@@ -114,7 +114,7 @@ fn cls_get_errors(s: ClsSchema) -> string:
         i = i + 1
     return out
 
-fn cls_save(filepath: string, s: ClsSchema) -> int:
+fn cls_save(filepath: string, &s: ClsSchema) -> int:
     let mut out: string = "CLS/1.0\nSCHEMA|" + s.name + "\n===\n"
     let mut i: int = 0
     while i < len(s.fields):

@@ -28,7 +28,7 @@ fn training_config_new(epochs: int, lr: float, wd: float, clip: float, warmup: i
 fn compute_perplexity(loss: float) -> float:
     return exp(loss)
 
-fn prepare_autoregressive_inputs(tokens: vector[int], seq_len: int) -> vector[int]:
+fn prepare_autoregressive_inputs(&tokens: vector[int], seq_len: int) -> vector[int]:
     let mut inputs: vector[int] = []
     let mut i: int = 0
     while i < seq_len and i < len(tokens) - 1:
@@ -36,7 +36,7 @@ fn prepare_autoregressive_inputs(tokens: vector[int], seq_len: int) -> vector[in
         i = i + 1
     return inputs
 
-fn prepare_autoregressive_targets(tokens: vector[int], seq_len: int) -> vector[int]:
+fn prepare_autoregressive_targets(&tokens: vector[int], seq_len: int) -> vector[int]:
     let mut targets: vector[int] = []
     let mut i: int = 1
     while i <= seq_len and i < len(tokens):

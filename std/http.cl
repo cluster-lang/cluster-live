@@ -1,6 +1,8 @@
 // Cluster Standard Library: HTTP (std::http)
 // HTTP request representation, status codes, and response builder
 
+import "std/net.cl"
+
 fn http_status_text(code: int) -> string:
     if code == 200: return "OK"
     elif code == 201: return "Created"
@@ -444,4 +446,43 @@ fn http_decode_chunked(raw_body: string) -> string:
         if pos < n and byte_at(raw_body, pos) == 10:
             pos = pos + 1
     return out
+
+// Serve a single non-blocking HTTP/1.1 connection asynchronously without pinning a worker thread.
+async fn http_async_serve_conn(cfd: int, handler: fn(HttpRequest) -> HttpResponse) -> int:
+    if cfd < 0:
+        return -1
+    raw := await async_read(cfd, 8192)
+    if string_length(raw) == 0:
+        tcp_close(cfd)
+        return 0
+    parsed := http_parse_request(raw)
+    req := HttpRequest(parsed.method, parsed.path, parsed.body)
+    resp := handler(req)
+    wire := resp.format_http()
+    written := await async_write(cfd, wire)
+    tcp_close(cfd)
+    return written
+
+// Non-blocking async HTTP/1.1 accept loop backed by stackless coroutines + epoll reactor.
+async fn http_serve_async(port: int, max_conns: int, handler: fn(HttpRequest) -> HttpResponse) -> int:
+    lfd := tcp_listen(port)
+    if lfd < 0:
+        return -1
+    tcp_set_nonblocking(lfd)
+    served := 0
+    futs := vector[Future[int]]()
+    while max_conns <= 0 or served < max_conns:
+        cfd := await async_accept(lfd)
+        if cfd < 0:
+            break
+        cf := http_async_serve_conn(cfd, handler)
+        futs.push(cf)
+        served = served + 1
+    i := 0
+    while i < futs.len():
+        cf2 := futs[(i)]
+        ign := await cf2
+        i = i + 1
+    tcp_close(lfd)
+    return served
 

@@ -39,10 +39,10 @@ fn tokenizer_from_vocab(words: vector[string]) -> BPETokenizer:
         i = i + 1
     return tok
 
-fn tokenizer_vocab_size(tok: BPETokenizer) -> int:
+fn tokenizer_vocab_size(&tok: BPETokenizer) -> int:
     return len(tok.vocab)
 
-fn tokenizer_add_token(tok: BPETokenizer, word: string) -> int:
+fn tokenizer_add_token(&tok: BPETokenizer, word: string) -> int:
     i := 0
     n := len(tok.vocab)
     while i < n:
@@ -52,7 +52,7 @@ fn tokenizer_add_token(tok: BPETokenizer, word: string) -> int:
     tok.vocab.push(word)
     return len(tok.vocab) - 1
 
-fn tokenizer_token_to_id(tok: BPETokenizer, word: string) -> int:
+fn tokenizer_token_to_id(&tok: BPETokenizer, word: string) -> int:
     i := 0
     n := len(tok.vocab)
     while i < n:
@@ -61,18 +61,18 @@ fn tokenizer_token_to_id(tok: BPETokenizer, word: string) -> int:
         i = i + 1
     return tok.unk_id
 
-fn tokenizer_id_to_token(tok: BPETokenizer, id: int) -> string:
+fn tokenizer_id_to_token(&tok: BPETokenizer, id: int) -> string:
     if id >= 0 and id < len(tok.vocab):
         return tok.vocab[id]
     return "<unk>"
 
-fn tokenizer_add_merge(tok: BPETokenizer, first: string, second: string, merged: string) -> void:
+fn tokenizer_add_merge(&tok: BPETokenizer, first: string, second: string, merged: string) -> void:
     tok.merges_first.push(first)
     tok.merges_second.push(second)
     tok.merges_out.push(merged)
     tokenizer_add_token(tok, merged)
 
-fn tokenizer_build_vocab_from_corpus(tok: BPETokenizer, corpus: string) -> int:
+fn tokenizer_build_vocab_from_corpus(&tok: BPETokenizer, corpus: string) -> int:
     let mut cur: string = ""
     i := 0
     n := len(corpus)
@@ -101,7 +101,7 @@ fn tokenizer_build_vocab_from_corpus(tok: BPETokenizer, corpus: string) -> int:
             added = added + 1
     return added
 
-fn tokenizer_encode_words(tok: BPETokenizer, text: string) -> vector[int]:
+fn tokenizer_encode_words(&tok: BPETokenizer, text: string) -> vector[int]:
     let mut res: vector[int] = []
     let mut cur: string = ""
     i := 0
@@ -122,7 +122,7 @@ fn tokenizer_encode_words(tok: BPETokenizer, text: string) -> vector[int]:
         res.push(tokenizer_token_to_id(tok, cur))
     return res
 
-fn tokenizer_decode(tok: BPETokenizer, tokens: vector[int]) -> string:
+fn tokenizer_decode(&tok: BPETokenizer, &tokens: vector[int]) -> string:
     let mut out: string = ""
     i := 0
     n := len(tokens)

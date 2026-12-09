@@ -115,15 +115,18 @@ model TlsKeys:
     c_seq: int := 0
     s_seq: int := 0
 
-fn tls_derive_traffic_keys(&shared_secret: vector[int], &transcript_hash: vector[int]) -> TlsKeys:
+fn _tls_zero32() -> vector[int]:
     z32 := vector[int]()
     i := 0
     while i < 32:
         list_push(z32, 0)
         i = i + 1
-    early_secret := hkdf_extract(z32, z32)
+    return z32
+
+fn tls_derive_traffic_keys(&shared_secret: vector[int], &transcript_hash: vector[int]) -> TlsKeys:
+    early_secret := hkdf_extract(_tls_zero32(), _tls_zero32())
     emp := vector[int]()
-    empty_hash := sha256_bytes(emp)
+    empty_hash := sha256_bytes(vector[int]())
     derived := tls_hkdf_expand_label(early_secret, "derived", empty_hash, 32)
     hs_secret := hkdf_extract(derived, shared_secret)
 
@@ -131,7 +134,7 @@ fn tls_derive_traffic_keys(&shared_secret: vector[int], &transcript_hash: vector
     s_hs := tls_hkdf_expand_label(hs_secret, "s hs traffic", transcript_hash, 32)
 
     derived2 := tls_hkdf_expand_label(hs_secret, "derived", empty_hash, 32)
-    master_secret := hkdf_extract(derived2, z32)
+    master_secret := hkdf_extract(derived2, _tls_zero32())
     c_ap := tls_hkdf_expand_label(master_secret, "c ap traffic", transcript_hash, 32)
     s_ap := tls_hkdf_expand_label(master_secret, "s ap traffic", transcript_hash, 32)
 
@@ -760,18 +763,13 @@ fn tls_socket_connect(host: string, port: int, verify_peer: int) -> int:
         key_len = 16
 
     shared := x25519_scalarmult(priv, srv_pub)
-    z32 := vector[int]()
-    zi := 0
-    while zi < 32:
-        list_push(z32, 0)
-        zi = zi + 1
-    early_secret := hkdf_extract(z32, z32)
+    early_secret := hkdf_extract(_tls_zero32(), _tls_zero32())
     emp := vector[int]()
-    empty_hash := sha256_bytes(emp)
+    empty_hash := sha256_bytes(vector[int]())
     derived := tls_hkdf_expand_label(early_secret, "derived", empty_hash, 32)
     hs_secret := hkdf_extract(derived, shared)
 
-    th_sh := sha256_bytes(transcript)
+    th_sh := sha256_bytes(_tls_slice(transcript, 0, list_size(transcript)))
     c_hs_tr := tls_hkdf_expand_label(hs_secret, "c hs traffic", th_sh, 32)
     s_hs_tr := tls_hkdf_expand_label(hs_secret, "s hs traffic", th_sh, 32)
     s_hs_key := tls_hkdf_expand_label(s_hs_tr, "key", emp, key_len)
@@ -832,7 +830,7 @@ fn tls_socket_connect(host: string, port: int, verify_peer: int) -> int:
                                 cert_checked = 1
                 if mt == 20: // Server Finished
                     fin_key := tls_hkdf_expand_label(s_hs_tr, "finished", emp, 32)
-                    pre_fin_hash := sha256_bytes(transcript)
+                    pre_fin_hash := sha256_bytes(_tls_slice(transcript, 0, list_size(transcript)))
                     exp_vdata := hmac_sha256(fin_key, pre_fin_hash)
                     got_vdata := _tls_slice(msg, 4, ml)
                     if _tls_vec_eq(exp_vdata, got_vdata) == 0:
@@ -848,9 +846,9 @@ fn tls_socket_connect(host: string, port: int, verify_peer: int) -> int:
         sys_close(fd)
         return -1
 
-    th_sfin := sha256_bytes(transcript)
+    th_sfin := sha256_bytes(_tls_slice(transcript, 0, list_size(transcript)))
     derived2 := tls_hkdf_expand_label(hs_secret, "derived", empty_hash, 32)
-    master_secret := hkdf_extract(derived2, z32)
+    master_secret := hkdf_extract(derived2, _tls_zero32())
     c_ap_tr := tls_hkdf_expand_label(master_secret, "c ap traffic", th_sfin, 32)
     s_ap_tr := tls_hkdf_expand_label(master_secret, "s ap traffic", th_sfin, 32)
 

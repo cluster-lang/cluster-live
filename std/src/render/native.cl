@@ -164,7 +164,7 @@ fn ui_native_now_ms() -> int:
         s_ui_nat_ts = ptr_to_int(mem_alloc(16))
     return _ui_nat_time_ns() / 1000000
 
-fn _ui_nat_measure_h(w: Widget) -> int:
+fn _ui_nat_measure_h(&w: Widget) -> int:
     k := w.kind
     if k == 1:
         fs := w.font_size
@@ -187,14 +187,16 @@ fn _ui_nat_measure_h(w: Widget) -> int:
         max_h := 44
         i := 0
         while i < len(w.children):
-            ch := _ui_nat_measure_h(w.children[i])
+            cw_h := w.children[i]
+            ch := _ui_nat_measure_h(cw_h)
             if ch > max_h: max_h = ch
             i = i + 1
         return max_h + (pad * 2)
     total := pad * 2
     i := 0
     while i < len(w.children):
-        total = total + _ui_nat_measure_h(w.children[i])
+        cw_v := w.children[i]
+        total = total + _ui_nat_measure_h(cw_v)
         if i > 0: total = total + sp
         i = i + 1
     if w.height > total:
@@ -203,7 +205,7 @@ fn _ui_nat_measure_h(w: Widget) -> int:
         return 40
     return total
 
-fn _ui_nat_render_node(w: Widget, x: int, y: int, avail_w: int, avail_h: int) -> int:
+fn _ui_nat_render_node(&w: Widget, x: int, y: int, avail_w: int, avail_h: int) -> int:
     k := w.kind
     if k == 1:
         fs := w.font_size
@@ -280,7 +282,8 @@ fn _ui_nat_render_node(w: Widget, x: int, y: int, avail_w: int, avail_h: int) ->
         cy := y + 16
         i := 0
         while i < len(w.children):
-            ch_h := _ui_nat_render_node(w.children[i], x + 20, cy, avail_w - 40, avail_h - (cy - y))
+            cw_n := w.children[i]
+            ch_h := _ui_nat_render_node(cw_n, x + 20, cy, avail_w - 40, avail_h - (cy - y))
             cy = cy + ch_h + 12
             i = i + 1
         return avail_h
@@ -299,7 +302,8 @@ fn _ui_nat_render_node(w: Widget, x: int, y: int, avail_w: int, avail_h: int) ->
         cy := y + pad
         i := 0
         while i < len(w.children):
-            used := _ui_nat_render_node(w.children[i], x + pad, cy, cw - (pad * 2), ch - (pad * 2))
+            cw_c := w.children[i]
+            used := _ui_nat_render_node(cw_c, x + pad, cy, cw - (pad * 2), ch - (pad * 2))
             cy = cy + used + 8
             i = i + 1
         return ch
@@ -316,7 +320,8 @@ fn _ui_nat_render_node(w: Widget, x: int, y: int, avail_w: int, avail_h: int) ->
         cx := x
         i := 0
         while i < nc:
-            rh := _ui_nat_render_node(w.children[i], cx, y, cell_w, avail_h)
+            cw_r := w.children[i]
+            rh := _ui_nat_render_node(cw_r, cx, y, cell_w, avail_h)
             if rh > max_h: max_h = rh
             cx = cx + cell_w + sp
             i = i + 1
@@ -329,7 +334,8 @@ fn _ui_nat_render_node(w: Widget, x: int, y: int, avail_w: int, avail_h: int) ->
     cy := y + pad
     i := 0
     while i < len(w.children):
-        used := _ui_nat_render_node(w.children[i], x + pad, cy, avail_w - (pad * 2), avail_h)
+        cw_d := w.children[i]
+        used := _ui_nat_render_node(cw_d, x + pad, cy, avail_w - (pad * 2), avail_h)
         cy = cy + used + sp
         i = i + 1
     return cy - y + pad
@@ -462,7 +468,7 @@ fn ui_native_begin_frame():
         _ui_nat_set_hex_color("#0d1117", 13, 17, 23)
         _ui_nat_rect(0, 0, s_ui_nat_w, s_ui_nat_h)
 
-fn ui_native_render_widget(root: Widget):
+fn ui_native_render_widget(&root: Widget):
     if s_ui_nat_init == 1:
         _ui_nat_render_node(root, 0, 0, s_ui_nat_w, s_ui_nat_h)
 

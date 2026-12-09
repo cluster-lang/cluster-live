@@ -22,7 +22,7 @@ fn cl_model_new(name: string, arch: string) -> ClmModel:
     let t_list: vector[ClmTensor] = []
     return ClmModel(name, arch, p_keys, p_vals, t_list)
 
-fn cl_model_set_param(m: ClmModel, key: string, val: string) -> void:
+fn cl_model_set_param(&m: ClmModel, key: string, val: string) -> void:
     let mut i: int = 0
     while i < len(m.param_keys):
         if m.param_keys[i] == key:
@@ -32,7 +32,7 @@ fn cl_model_set_param(m: ClmModel, key: string, val: string) -> void:
     m.param_keys.push(key)
     m.param_vals.push(val)
 
-fn cl_model_get_param(m: ClmModel, key: string, default_val: string) -> string:
+fn cl_model_get_param(&m: ClmModel, key: string, default_val: string) -> string:
     let mut i: int = 0
     while i < len(m.param_keys):
         if m.param_keys[i] == key:
@@ -40,13 +40,13 @@ fn cl_model_get_param(m: ClmModel, key: string, default_val: string) -> string:
         i = i + 1
     return default_val
 
-fn cl_model_get_param_int(m: ClmModel, key: string, default_val: int) -> int:
+fn cl_model_get_param_int(&m: ClmModel, key: string, default_val: int) -> int:
     val_str := cl_model_get_param(m, key, "")
     if len(val_str) == 0:
         return default_val
     return to_int(val_str)
 
-fn cl_model_add_tensor(m: ClmModel, name: string, t: Tensor) -> void:
+fn cl_model_add_tensor(&m: ClmModel, name: string, t: Tensor) -> void:
     let mut i: int = 0
     while i < len(m.tensors):
         if m.tensors[i].name == name:
@@ -58,7 +58,7 @@ fn cl_model_add_tensor(m: ClmModel, name: string, t: Tensor) -> void:
     entry := ClmTensor(name, t.rows(), t.cols(), t)
     m.tensors.push(entry)
 
-fn cl_model_get_tensor(m: ClmModel, name: string) -> Tensor:
+fn cl_model_get_tensor(&m: ClmModel, name: string) -> Tensor:
     let mut i: int = 0
     while i < len(m.tensors):
         if m.tensors[i].name == name:
@@ -66,7 +66,7 @@ fn cl_model_get_tensor(m: ClmModel, name: string) -> Tensor:
         i = i + 1
     return tensor_zeros(1, 1)
 
-fn cl_model_has_tensor(m: ClmModel, name: string) -> int:
+fn cl_model_has_tensor(&m: ClmModel, name: string) -> int:
     let mut i: int = 0
     while i < len(m.tensors):
         if m.tensors[i].name == name:
@@ -74,10 +74,10 @@ fn cl_model_has_tensor(m: ClmModel, name: string) -> int:
         i = i + 1
     return 0
 
-fn cl_model_tensor_count(m: ClmModel) -> int:
+fn cl_model_tensor_count(&m: ClmModel) -> int:
     return len(m.tensors)
 
-fn cl_model_total_params(m: ClmModel) -> int:
+fn cl_model_total_params(&m: ClmModel) -> int:
     let mut total: int = 0
     let mut i: int = 0
     while i < len(m.tensors):
@@ -85,7 +85,7 @@ fn cl_model_total_params(m: ClmModel) -> int:
         i = i + 1
     return total
 
-fn cl_model_save(filepath: string, m: ClmModel) -> int:
+fn cl_model_save(filepath: string, &m: ClmModel) -> int:
     let mut out: string = "CLM/1.0\n"
     out = out + "NAME|" + m.name + "\n"
     out = out + "ARCH|" + m.arch + "\n"

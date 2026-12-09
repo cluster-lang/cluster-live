@@ -428,3 +428,76 @@ fn epoll_del(epfd: int, fd: int) -> int:
 
 fn epoll_wait(epfd: int, timeout_ms: int) -> int:
     return net_epoll_wait(epfd, timeout_ms)
+
+// --- Stackless Reactor Async Network Streams ---
+fn async_sleep_ms(ms: int) -> Future[int]:
+    return zk_async_sleep_ms(ms)
+
+fn async_fd_wait(fd: int, events: int) -> Future[int]:
+    return zk_async_fd_wait(fd, events)
+
+fn async_select(f1: Future[int], f2: Future[int]) -> Future[int]:
+    return zk_future_select2(f1, f2)
+
+async fn async_accept(listen_fd: int) -> int:
+    if listen_fd < 0:
+        return -1
+    tcp_set_nonblocking(listen_fd)
+    while 1 == 1:
+        cfd := sys_accept(listen_fd, null, null)
+        if cfd >= 0:
+            tcp_set_nonblocking(cfd)
+            return cfd
+        if cfd == -11 or cfd == -4:
+            ev := await zk_async_fd_wait(listen_fd, 1)
+            if ev < 0:
+                return -1
+        else:
+            return -1
+    return -1
+
+async fn async_read(fd: int, max_bytes: int) -> string:
+    if fd < 0:
+        return ""
+    sz := max_bytes
+    if sz <= 0:
+        sz = 4096
+    while 1 == 1:
+        buf := mem_alloc(sz + 1)
+        nr := sys_read(fd, buf, sz)
+        if nr > 0:
+            unsafe:
+                ptr_write_u8(ptr_add(buf, nr), 0)
+            s := cstr_to_str(buf)
+            mem_free(buf)
+            return s
+        mem_free(buf)
+        if nr == 0:
+            return ""
+        if nr == -11 or nr == -4:
+            ev := await zk_async_fd_wait(fd, 1)
+            if ev < 0:
+                return ""
+        else:
+            return ""
+    return ""
+
+async fn async_write(fd: int, data: string) -> int:
+    if fd < 0:
+        return -1
+    total := string_length(data)
+    if total == 0:
+        return 0
+    raw := str_cstr(data)
+    off := 0
+    while off < total:
+        nw := sys_write(fd, ptr_add(raw, off), total - off)
+        if nw > 0:
+            off = off + nw
+        elif nw == -11 or nw == -4:
+            ev := await zk_async_fd_wait(fd, 4)
+            if ev < 0:
+                return -1
+        else:
+            return -1
+    return off

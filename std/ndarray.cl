@@ -46,7 +46,7 @@ fn nd_zeros(rows: int, cols: int) -> NdArray:
         i = i + 1
     return NdArray(v, rows, cols)
 
-fn nd_dot(a: vector[float], b: vector[float]) -> float:
+fn nd_dot(&a: vector[float], &b: vector[float]) -> float:
     n := list_size(a)
     nb := list_size(b)
     if nb < n:
@@ -58,10 +58,10 @@ fn nd_dot(a: vector[float], b: vector[float]) -> float:
         i = i + 1
     return s
 
-fn nd_norm(a: vector[float]) -> float:
+fn nd_norm(&a: vector[float]) -> float:
     return sqrt(nd_dot(a, a))
 
-fn nd_cosine(a: vector[float], b: vector[float]) -> float:
+fn nd_cosine(&a: vector[float], &b: vector[float]) -> float:
     na := nd_norm(a)
     nb := nd_norm(b)
     if na == 0.0 and nb == 0.0:

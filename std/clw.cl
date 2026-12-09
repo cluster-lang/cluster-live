@@ -54,11 +54,11 @@ fn clw_world_new(name: string, cell_size: float, chunk_size: int, grav_y: float)
     w.materials.push(air)
     return w
 
-fn clw_add_material(w: ClwWorld, id: int, name: string, solid: int, friction: float, restitution: float, density: float) -> void:
+fn clw_add_material(&w: ClwWorld, id: int, name: string, solid: int, friction: float, restitution: float, density: float) -> void:
     mat := ClwMaterial(id, name, solid, friction, restitution, density)
     w.materials.push(mat)
 
-fn clw_get_material(w: ClwWorld, id: int) -> ClwMaterial:
+fn clw_get_material(&w: ClwWorld, id: int) -> ClwMaterial:
     let mut i: int = 0
     while i < len(w.materials):
         let m: ClwMaterial = w.materials[i]
@@ -77,7 +77,7 @@ fn clw_chunk_new(cx: int, cy: int, cz: int, size: int) -> ClwChunk:
         i = i + 1
     return ClwChunk(cx, cy, cz, size, blks)
 
-fn clw_get_chunk(w: ClwWorld, cx: int, cy: int, cz: int) -> ClwChunk:
+fn clw_get_chunk(&w: ClwWorld, cx: int, cy: int, cz: int) -> ClwChunk:
     let mut i: int = 0
     while i < len(w.chunks):
         let c: ClwChunk = w.chunks[i]
@@ -87,7 +87,7 @@ fn clw_get_chunk(w: ClwWorld, cx: int, cy: int, cz: int) -> ClwChunk:
     let empty_chunk: ClwChunk = ClwChunk(cx, cy, cz, 0, [])
     return empty_chunk
 
-fn clw_has_chunk(w: ClwWorld, cx: int, cy: int, cz: int) -> int:
+fn clw_has_chunk(&w: ClwWorld, cx: int, cy: int, cz: int) -> int:
     let mut i: int = 0
     while i < len(w.chunks):
         let c: ClwChunk = w.chunks[i]
@@ -96,7 +96,7 @@ fn clw_has_chunk(w: ClwWorld, cx: int, cy: int, cz: int) -> int:
         i = i + 1
     return 0
 
-fn clw_get_or_create_chunk(w: ClwWorld, cx: int, cy: int, cz: int) -> ClwChunk:
+fn clw_get_or_create_chunk(&w: ClwWorld, cx: int, cy: int, cz: int) -> ClwChunk:
     let mut i: int = 0
     while i < len(w.chunks):
         let c: ClwChunk = w.chunks[i]
@@ -107,14 +107,14 @@ fn clw_get_or_create_chunk(w: ClwWorld, cx: int, cy: int, cz: int) -> ClwChunk:
     w.chunks.push(new_c)
     return new_c
 
-fn clw_chunk_set_block(chunk: ClwChunk, lx: int, ly: int, lz: int, mat_id: int) -> void:
+fn clw_chunk_set_block(&chunk: ClwChunk, lx: int, ly: int, lz: int, mat_id: int) -> void:
     if lx < 0 or lx >= chunk.size or ly < 0 or ly >= chunk.size or lz < 0 or lz >= chunk.size:
         return
     idx := lx + (ly * chunk.size) + (lz * chunk.size * chunk.size)
     if idx >= 0 and idx < len(chunk.blocks):
         chunk.blocks[idx] = mat_id
 
-fn clw_chunk_get_block(chunk: ClwChunk, lx: int, ly: int, lz: int) -> int:
+fn clw_chunk_get_block(&chunk: ClwChunk, lx: int, ly: int, lz: int) -> int:
     if lx < 0 or lx >= chunk.size or ly < 0 or ly >= chunk.size or lz < 0 or lz >= chunk.size:
         return 0
     idx := lx + (ly * chunk.size) + (lz * chunk.size * chunk.size)
@@ -122,7 +122,7 @@ fn clw_chunk_get_block(chunk: ClwChunk, lx: int, ly: int, lz: int) -> int:
         return chunk.blocks[idx]
     return 0
 
-fn clw_set_block(w: ClwWorld, gx: int, gy: int, gz: int, mat_id: int) -> void:
+fn clw_set_block(&w: ClwWorld, gx: int, gy: int, gz: int, mat_id: int) -> void:
     cx := clw_div_floor(gx, w.chunk_size)
     cy := clw_div_floor(gy, w.chunk_size)
     cz := clw_div_floor(gz, w.chunk_size)
@@ -132,7 +132,7 @@ fn clw_set_block(w: ClwWorld, gx: int, gy: int, gz: int, mat_id: int) -> void:
     c := clw_get_or_create_chunk(w, cx, cy, cz)
     clw_chunk_set_block(c, lx, ly, lz, mat_id)
 
-fn clw_get_block(w: ClwWorld, gx: int, gy: int, gz: int) -> int:
+fn clw_get_block(&w: ClwWorld, gx: int, gy: int, gz: int) -> int:
     cx := clw_div_floor(gx, w.chunk_size)
     cy := clw_div_floor(gy, w.chunk_size)
     cz := clw_div_floor(gz, w.chunk_size)
@@ -148,7 +148,7 @@ fn clw_get_block(w: ClwWorld, gx: int, gy: int, gz: int) -> int:
 // 3D Spatial Physics: AABB Box Collision Check
 // Returns 1 if the given bounding box intersects any solid block in the world
 // ------------------------------------------------------------------------------
-fn clw_check_box_collision(w: ClwWorld, min_x: float, min_y: float, min_z: float, max_x: float, max_y: float, max_z: float) -> int:
+fn clw_check_box_collision(&w: ClwWorld, min_x: float, min_y: float, min_z: float, max_x: float, max_y: float, max_z: float) -> int:
     bx0 := to_int(min_x / w.cell_size)
     bx1 := to_int(max_x / w.cell_size)
     by0 := to_int(min_y / w.cell_size)
@@ -176,7 +176,7 @@ fn clw_check_box_collision(w: ClwWorld, min_x: float, min_y: float, min_z: float
 // 3D Spatial Physics: Fast Raycasting (Ray Marching)
 // Returns material ID of hit solid block, or 0 if ray hits empty space
 // ------------------------------------------------------------------------------
-fn clw_raycast(w: ClwWorld, ox: float, oy: float, oz: float, dx: float, dy: float, dz: float, max_dist: float) -> int:
+fn clw_raycast(&w: ClwWorld, ox: float, oy: float, oz: float, dx: float, dy: float, dz: float, max_dist: float) -> int:
     let step: float = w.cell_size * 0.4
     let mut dist: float = 0.0
     
@@ -200,7 +200,7 @@ fn clw_raycast(w: ClwWorld, ox: float, oy: float, oz: float, dx: float, dy: floa
 // ------------------------------------------------------------------------------
 // Serialization & RLE Compression for .clw
 // ------------------------------------------------------------------------------
-fn clw_save(filepath: string, w: ClwWorld) -> int:
+fn clw_save(filepath: string, &w: ClwWorld) -> int:
     let mut out: string = "CLW/1.0\n"
     out = out + "WORLD|" + w.name + "|" + str(w.cell_size) + "|" + str(w.chunk_size) + "|" + str(w.gravity_x) + "|" + str(w.gravity_y) + "|" + str(w.gravity_z) + "\n"
     
