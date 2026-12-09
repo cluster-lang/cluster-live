@@ -47,7 +47,7 @@ fn _x86_reg_name(reg: int, is64: int, is8: int) -> string:
     if r == 7: return "edi"
     return "r" + to_text(r) + "d"
 
-fn _x86_decode_modrm_len(bs: vector[int], pos: int, n: int, has_sib_mem: int) -> int:
+fn _x86_decode_modrm_len(&bs: vector[int], pos: int, n: int, has_sib_mem: int) -> int:
     if pos >= n:
         return -1
     modrm := bs[(pos)] & 255
@@ -72,7 +72,7 @@ fn _x86_decode_modrm_len(bs: vector[int], pos: int, n: int, has_sib_mem: int) ->
         return -1
     return extra
 
-fn _x86_fmt_mem(modrm: int, bs: vector[int], modrm_pos: int, rex_b: int) -> string:
+fn _x86_fmt_mem(modrm: int, &bs: vector[int], modrm_pos: int, rex_b: int) -> string:
     md := (modrm >> 6) & 3
     rm := modrm & 7
     if md == 3:
@@ -95,7 +95,7 @@ fn _x86_fmt_mem(modrm: int, bs: vector[int], modrm_pos: int, rex_b: int) -> stri
         return "[" + _x86_reg_name(reg, 1, 0) + " + 0x" + sys_int_to_hex(d8, 1) + "]"
     return "[" + _x86_reg_name(reg, 1, 0) + " + disp32]"
 
-fn x86_decode_insn(bs: vector[int], start: int) -> X86Insn:
+fn x86_decode_insn(&bs: vector[int], start: int) -> X86Insn:
     n := list_size(bs)
     if start >= n:
         return X86Insn("", "", 0, 0, 0)

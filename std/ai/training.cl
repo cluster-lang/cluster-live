@@ -107,7 +107,7 @@ fn transformer_lm_new(vocab_size: int, seq_len: int, dim: int, heads: int, hidde
         cx0, cx1, cx2, cx3, cx4, cx5, cx6, cx7, cx8, cx9
     )
 
-fn transformer_lm_forward(net: TransformerLM, tokens: vector[int]) -> Tensor:
+fn transformer_lm_forward(&net: TransformerLM, &tokens: vector[int]) -> Tensor:
     // 1. Embedding lookup (S, D)
     x_emb := embedding_forward(net.embedding, tokens)
     net.cached_x_emb = x_emb
@@ -149,7 +149,7 @@ fn transformer_lm_forward(net: TransformerLM, tokens: vector[int]) -> Tensor:
     net.cached_logits = logits
     return logits
 
-fn transformer_lm_train_step(net: TransformerLM, tokens: vector[int], targets: vector[int]) -> float:
+fn transformer_lm_train_step(&net: TransformerLM, &tokens: vector[int], &targets: vector[int]) -> float:
     // 1. Forward Pass
     logits := transformer_lm_forward(net, tokens)
     
@@ -228,7 +228,7 @@ fn transformer_lm_train_step(net: TransformerLM, tokens: vector[int], targets: v
     
     return loss
 
-fn transformer_lm_generate(net: TransformerLM, prompt_tokens: vector[int], max_new_tokens: int) -> vector[int]:
+fn transformer_lm_generate(&net: TransformerLM, &prompt_tokens: vector[int], max_new_tokens: int) -> vector[int]:
     let mut seq: vector[int] = []
     let mut i: int = 0
     while i < len(prompt_tokens):
@@ -257,7 +257,7 @@ fn transformer_lm_generate(net: TransformerLM, prompt_tokens: vector[int], max_n
         
     return seq
 
-fn transformer_lm_save(net: TransformerLM, filepath: string) -> int:
+fn transformer_lm_save(&net: TransformerLM, filepath: string) -> int:
     let mut tensors: vector[Tensor] = []
     tensors.push(net.embedding.weights)
     tensors.push(net.attention.w_q)
@@ -272,7 +272,7 @@ fn transformer_lm_save(net: TransformerLM, filepath: string) -> int:
     tensors.push(net.lm_head.bias)
     return save_checkpoint(filepath, tensors)
 
-fn transformer_lm_load(net: TransformerLM, filepath: string) -> int:
+fn transformer_lm_load(&net: TransformerLM, filepath: string) -> int:
     let mut tensors: vector[Tensor] = []
     tensors.push(net.embedding.weights)
     tensors.push(net.attention.w_q)

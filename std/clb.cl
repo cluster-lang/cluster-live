@@ -18,7 +18,7 @@ fn clb_new() -> ClbDoc:
     let list: vector[ClbItem] = []
     return ClbDoc(list)
 
-fn clb_has(doc: ClbDoc, key: string) -> int:
+fn clb_has(&doc: ClbDoc, key: string) -> int:
     let items: vector[ClbItem] = doc.items
     let mut i: int = 0
     while i < len(items):
@@ -28,7 +28,7 @@ fn clb_has(doc: ClbDoc, key: string) -> int:
         i = i + 1
     return 0
 
-fn clb_set_int(doc: ClbDoc, key: string, v: int) -> void:
+fn clb_set_int(&doc: ClbDoc, key: string, v: int) -> void:
     let mut i: int = 0
     while i < len(doc.items):
         let it: ClbItem = doc.items[i]
@@ -41,7 +41,7 @@ fn clb_set_int(doc: ClbDoc, key: string, v: int) -> void:
     item := ClbItem(key, "int", str(v), v, 0.0, 0)
     doc.items.push(item)
 
-fn clb_get_int(doc: ClbDoc, key: string, default_v: int) -> int:
+fn clb_get_int(&doc: ClbDoc, key: string, default_v: int) -> int:
     let mut i: int = 0
     while i < len(doc.items):
         let it: ClbItem = doc.items[i]
@@ -52,7 +52,7 @@ fn clb_get_int(doc: ClbDoc, key: string, default_v: int) -> int:
         i = i + 1
     return default_v
 
-fn clb_set_float(doc: ClbDoc, key: string, v: float) -> void:
+fn clb_set_float(&doc: ClbDoc, key: string, v: float) -> void:
     let mut i: int = 0
     while i < len(doc.items):
         let it: ClbItem = doc.items[i]
@@ -65,7 +65,7 @@ fn clb_set_float(doc: ClbDoc, key: string, v: float) -> void:
     item := ClbItem(key, "float", str(v), 0, v, 0)
     doc.items.push(item)
 
-fn clb_get_float(doc: ClbDoc, key: string, default_v: float) -> float:
+fn clb_get_float(&doc: ClbDoc, key: string, default_v: float) -> float:
     let mut i: int = 0
     while i < len(doc.items):
         let it: ClbItem = doc.items[i]
@@ -76,7 +76,7 @@ fn clb_get_float(doc: ClbDoc, key: string, default_v: float) -> float:
         i = i + 1
     return default_v
 
-fn clb_set_string(doc: ClbDoc, key: string, v: string) -> void:
+fn clb_set_string(&doc: ClbDoc, key: string, v: string) -> void:
     let mut i: int = 0
     while i < len(doc.items):
         let it: ClbItem = doc.items[i]
@@ -88,7 +88,7 @@ fn clb_set_string(doc: ClbDoc, key: string, v: string) -> void:
     item := ClbItem(key, "string", v, 0, 0.0, 0)
     doc.items.push(item)
 
-fn clb_get_string(doc: ClbDoc, key: string, default_v: string) -> string:
+fn clb_get_string(&doc: ClbDoc, key: string, default_v: string) -> string:
     let mut i: int = 0
     while i < len(doc.items):
         let it: ClbItem = doc.items[i]
@@ -97,7 +97,7 @@ fn clb_get_string(doc: ClbDoc, key: string, default_v: string) -> string:
         i = i + 1
     return default_v
 
-fn clb_set_bool(doc: ClbDoc, key: string, v: int) -> void:
+fn clb_set_bool(&doc: ClbDoc, key: string, v: int) -> void:
     let mut i: int = 0
     while i < len(doc.items):
         let it: ClbItem = doc.items[i]
@@ -110,7 +110,7 @@ fn clb_set_bool(doc: ClbDoc, key: string, v: int) -> void:
     item := ClbItem(key, "bool", str(v), v, 0.0, v)
     doc.items.push(item)
 
-fn clb_get_bool(doc: ClbDoc, key: string, default_v: int) -> int:
+fn clb_get_bool(&doc: ClbDoc, key: string, default_v: int) -> int:
     let mut i: int = 0
     while i < len(doc.items):
         let it: ClbItem = doc.items[i]
@@ -123,10 +123,10 @@ fn clb_get_bool(doc: ClbDoc, key: string, default_v: int) -> int:
         i = i + 1
     return default_v
 
-fn clb_count(doc: ClbDoc) -> int:
+fn clb_count(&doc: ClbDoc) -> int:
     return len(doc.items)
 
-fn clb_save(filepath: string, doc: ClbDoc) -> int:
+fn clb_save(filepath: string, &doc: ClbDoc) -> int:
     let mut out: string = "CLB/1.0\nCOUNT|" + str(len(doc.items)) + "\n===\n"
     let mut i: int = 0
     while i < len(doc.items):
@@ -181,7 +181,7 @@ fn clb_load(filepath: string) -> ClbDoc:
         i = i + 1
     return doc
 
-fn clb_to_json(doc: ClbDoc) -> string:
+fn clb_to_json(&doc: ClbDoc) -> string:
     let mut res: string = "{\n"
     let mut i: int = 0
     while i < len(doc.items):

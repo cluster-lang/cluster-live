@@ -332,7 +332,12 @@ fn hkdf_expand(prk: vector[int], info: vector[int], out_len: int) -> vector[int]
             list_push(inp, info[(ii)])
             ii = ii + 1
         list_push(inp, ctr & 255)
-        prev = hmac_sha256(prk, inp)
+        prk_cp := vector[int]()
+        pki := 0
+        while pki < list_size(prk):
+            list_push(prk_cp, prk[(pki)])
+            pki = pki + 1
+        prev = hmac_sha256(prk_cp, inp)
         bi := 0
         while bi < list_size(prev) and list_size(okm) < out_len:
             list_push(okm, prev[(bi)])

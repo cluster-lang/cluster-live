@@ -104,7 +104,7 @@ fn sys_posix_write(fd: i32, buf: ptr, n: int) -> int:
 fn sys_posix_close(fd: i32) -> i32:
     return close(fd)
 
-fn sys_unlink(path: string) -> int:
+fn sys_posix_unlink(path: string) -> int:
     if path == "":
         return 0
     return unlink(str_cstr(path))
