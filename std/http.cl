@@ -485,4 +485,3 @@ async fn http_serve_async(port: int, max_conns: int, handler: fn(HttpRequest) ->
         i = i + 1
     tcp_close(lfd)
     return served
-

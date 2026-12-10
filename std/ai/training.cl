@@ -75,7 +75,7 @@ fn transformer_lm_new(vocab_size: int, seq_len: int, dim: int, heads: int, hidde
     ln_final := layernorm_new(dim, 0.00001)
     head := linear_new(dim, vocab_size)
     opt := adamw_new(lr, 0.9, 0.999, 0.00000001, 0.01)
-    
+
     st_emb := adamw_init_state(emb.weights)
     st_wq := adamw_init_state(attn.w_q)
     st_wk := adamw_init_state(attn.w_k)
@@ -87,7 +87,7 @@ fn transformer_lm_new(vocab_size: int, seq_len: int, dim: int, heads: int, hidde
     st_b2 := adamw_init_state(ffn.b2)
     st_hw := adamw_init_state(head.weights)
     st_hb := adamw_init_state(head.bias)
-    
+
     cx0 := tensor_zeros(1, 1)
     cx1 := tensor_zeros(1, 1)
     cx2 := tensor_zeros(1, 1)
@@ -98,7 +98,7 @@ fn transformer_lm_new(vocab_size: int, seq_len: int, dim: int, heads: int, hidde
     cx7 := tensor_zeros(1, 1)
     cx8 := tensor_zeros(1, 1)
     cx9 := tensor_zeros(1, 1)
-    
+
     return TransformerLM(
         vocab_size, seq_len, dim, heads, hidden_dim,
         emb, pe, ln1, attn, ln2, ffn, ln_final, head, opt,
@@ -111,39 +111,39 @@ fn transformer_lm_forward(&net: TransformerLM, &tokens: vector[int]) -> Tensor:
     // 1. Embedding lookup (S, D)
     x_emb := embedding_forward(net.embedding, tokens)
     net.cached_x_emb = x_emb
-    
+
     // 2. Positional Encoding (S, D)
     x_pos := pe_forward(net.pos_encoder, x_emb)
     net.cached_x_pos = x_pos
-    
+
     // 3. Pre-LayerNorm 1
     h_ln1 := layernorm_forward(net.ln1, x_pos)
     net.cached_h_ln1 = h_ln1
-    
+
     // 4. Multi-Head Causal Self-Attention
     h_attn := mha_forward(net.attention, h_ln1, 1)
     net.cached_h_attn = h_attn
-    
+
     // 5. Residual connection 1: h_res1 = x_pos + h_attn
     h_res1 := x_pos + h_attn
     net.cached_h_res1 = h_res1
-    
+
     // 6. Pre-LayerNorm 2
     h_ln2 := layernorm_forward(net.ln2, h_res1)
     net.cached_h_ln2 = h_ln2
-    
+
     // 7. Feed-Forward MLP
     h_ffn := ffn_forward(net.ffn, h_ln2)
     net.cached_h_ffn = h_ffn
-    
+
     // 8. Residual connection 2: h_res2 = h_res1 + h_ffn
     h_res2 := h_res1 + h_ffn
     net.cached_h_res2 = h_res2
-    
+
     // 9. Final LayerNorm
     h_final := layernorm_forward(net.ln_final, h_res2)
     net.cached_h_final = h_final
-    
+
     // 10. LM Logits projection: (S, V)
     logits := linear_forward(net.lm_head, h_final)
     net.cached_logits = logits
@@ -152,10 +152,10 @@ fn transformer_lm_forward(&net: TransformerLM, &tokens: vector[int]) -> Tensor:
 fn transformer_lm_train_step(&net: TransformerLM, &tokens: vector[int], &targets: vector[int]) -> float:
     // 1. Forward Pass
     logits := transformer_lm_forward(net, tokens)
-    
+
     // 2. Compute Cross-Entropy Loss
     loss := cross_entropy_loss(logits, targets)
-    
+
     // 3. Zero Gradients
     embedding_zero_grad(net.embedding)
     layernorm_zero_grad(net.ln1)
@@ -164,42 +164,42 @@ fn transformer_lm_train_step(&net: TransformerLM, &tokens: vector[int], &targets
     ffn_zero_grad(net.ffn)
     layernorm_zero_grad(net.ln_final)
     linear_zero_grad(net.lm_head)
-    
+
     // 4. Backward Pass through LM Head
     g_logits := cross_entropy_backward(logits, targets)
     g_final := linear_backward(net.lm_head, g_logits)
     tensor_free(g_logits)
-    
+
     // 5. Backward through Final LayerNorm
     g_res2 := layernorm_backward(net.ln_final, g_final)
     tensor_free(g_final)
-    
+
     // 6. Backward through Feed-Forward Network
     g_ffn := ffn_backward(net.ffn, g_res2)
-    
+
     // 7. Backward through LayerNorm 2 & Residual Connection 2
     g_ln2 := layernorm_backward(net.ln2, g_ffn)
     tensor_free(g_ffn)
     g_res1 := g_res2 + g_ln2
     tensor_free(g_res2)
     tensor_free(g_ln2)
-    
+
     // 8. Backward through Attention
     g_attn := mha_backward(net.attention, g_res1)
-    
+
     // 9. Backward through LayerNorm 1 & Residual Connection 1
     g_ln1 := layernorm_backward(net.ln1, g_attn)
     tensor_free(g_attn)
     g_pos := g_res1 + g_ln1
     tensor_free(g_res1)
     tensor_free(g_ln1)
-    
+
     // 10. Backward through Positional Encoding & Embedding
     g_emb := pe_backward(net.pos_encoder, g_pos)
     tensor_free(g_pos)
     embedding_backward(net.embedding, g_emb)
     tensor_free(g_emb)
-    
+
     // 11. Gradient Clipping (max_norm = 1.0)
     clip_gradient_norm(net.embedding.grad_weights, 1.0)
     clip_gradient_norm(net.attention.gw_q, 1.0)
@@ -212,7 +212,7 @@ fn transformer_lm_train_step(&net: TransformerLM, &tokens: vector[int], &targets
     clip_gradient_norm(net.ffn.gb2, 1.0)
     clip_gradient_norm(net.lm_head.grad_weights, 1.0)
     clip_gradient_norm(net.lm_head.grad_bias, 1.0)
-    
+
     // 12. AdamW Optimizer Updates
     adamw_step_tensor(net.opt, net.state_emb, net.embedding.weights, net.embedding.grad_weights)
     adamw_step_tensor(net.opt, net.state_wq, net.attention.w_q, net.attention.gw_q)
@@ -225,7 +225,7 @@ fn transformer_lm_train_step(&net: TransformerLM, &tokens: vector[int], &targets
     adamw_step_tensor(net.opt, net.state_b2, net.ffn.b2, net.ffn.gb2)
     adamw_step_tensor(net.opt, net.state_head_w, net.lm_head.weights, net.lm_head.grad_weights)
     adamw_step_tensor(net.opt, net.state_head_b, net.lm_head.bias, net.lm_head.grad_bias)
-    
+
     return loss
 
 fn transformer_lm_generate(&net: TransformerLM, &prompt_tokens: vector[int], max_new_tokens: int) -> vector[int]:
@@ -234,12 +234,12 @@ fn transformer_lm_generate(&net: TransformerLM, &prompt_tokens: vector[int], max
     while i < len(prompt_tokens):
         seq.push(prompt_tokens[i])
         i = i + 1
-        
+
     let mut step: int = 0
     while step < max_new_tokens:
         logits := transformer_lm_forward(net, seq)
         last_row := logits.rows() - 1
-        
+
         // Greedy Argmax selection
         let mut best_id: int = 0
         let mut best_val: float = logits.get(last_row, 0)
@@ -250,11 +250,11 @@ fn transformer_lm_generate(&net: TransformerLM, &prompt_tokens: vector[int], max
                 best_val = v
                 best_id = c
             c = c + 1
-            
+
         seq.push(best_id)
         tensor_free(logits)
         step = step + 1
-        
+
     return seq
 
 fn transformer_lm_save(&net: TransformerLM, filepath: string) -> int:

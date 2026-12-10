@@ -142,7 +142,7 @@ fn clb_load(filepath: string) -> ClbDoc:
     raw := file_read(filepath)
     if len(raw) == 0:
         return doc
-        
+
     let mut in_data: int = 0
     let mut line: string = ""
     let mut i: int = 0

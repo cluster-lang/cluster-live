@@ -296,4 +296,3 @@ fn gpu_vram_compute_gemm(buf_a: GPUBinding, buf_b: GPUBinding, buf_c: GPUBinding
 
 fn gpu_vram_release(binding: GPUBinding):
     zk_gpu_vram_free(binding.buf_id)
-

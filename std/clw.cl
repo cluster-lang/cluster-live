@@ -48,7 +48,7 @@ fn clw_world_new(name: string, cell_size: float, chunk_size: int, grav_y: float)
     let mats: vector[ClwMaterial] = []
     let chs: vector[ClwChunk] = []
     w := ClwWorld(name, cell_size, chunk_size, 0.0, grav_y, 0.0, mats, chs)
-    
+
     // Add default material 0: Air (non-solid)
     air := ClwMaterial(0, "air", 0, 0.0, 0.0, 0.0)
     w.materials.push(air)
@@ -179,16 +179,16 @@ fn clw_check_box_collision(&w: ClwWorld, min_x: float, min_y: float, min_z: floa
 fn clw_raycast(&w: ClwWorld, ox: float, oy: float, oz: float, dx: float, dy: float, dz: float, max_dist: float) -> int:
     let step: float = w.cell_size * 0.4
     let mut dist: float = 0.0
-    
+
     while dist <= max_dist:
         rx := ox + (dx * dist)
         ry := oy + (dy * dist)
         rz := oz + (dz * dist)
-        
+
         gx := to_int(rx / w.cell_size)
         gy := to_int(ry / w.cell_size)
         gz := to_int(rz / w.cell_size)
-        
+
         b := clw_get_block(w, gx, gy, gz)
         if b > 0:
             mat := clw_get_material(w, b)
@@ -203,19 +203,19 @@ fn clw_raycast(&w: ClwWorld, ox: float, oy: float, oz: float, dx: float, dy: flo
 fn clw_save(filepath: string, &w: ClwWorld) -> int:
     let mut out: string = "CLW/1.0\n"
     out = out + "WORLD|" + w.name + "|" + str(w.cell_size) + "|" + str(w.chunk_size) + "|" + str(w.gravity_x) + "|" + str(w.gravity_y) + "|" + str(w.gravity_z) + "\n"
-    
+
     out = out + "MATERIALS\n"
     let mut m_i: int = 0
     while m_i < len(w.materials):
         let m: ClwMaterial = w.materials[m_i]
         out = out + "MAT|" + str(m.id) + "|" + m.name + "|" + str(m.solid) + "|" + str(m.friction) + "|" + str(m.restitution) + "|" + str(m.density) + "\n"
         m_i = m_i + 1
-        
+
     out = out + "CHUNKS\n"
     let mut c_i: int = 0
     while c_i < len(w.chunks):
         let c: ClwChunk = w.chunks[c_i]
-        
+
         // RLE compression on blocks
         let mut rle_str: string = ""
         let total_vox: int = len(c.blocks)
@@ -237,23 +237,23 @@ fn clw_save(filepath: string, &w: ClwWorld) -> int:
             if len(rle_str) > 0:
                 rle_str = rle_str + ","
             rle_str = rle_str + str(cur_mat) + ":" + str(cur_count)
-            
+
         out = out + "CHUNK|" + str(c.cx) + "|" + str(c.cy) + "|" + str(c.cz) + "|" + str(c.size) + "|" + rle_str + "\n"
         c_i = c_i + 1
-        
+
     return file_write(filepath, out)
 
 fn clw_load(filepath: string) -> ClwWorld:
     let mats: vector[ClwMaterial] = []
     let chs: vector[ClwChunk] = []
     w := ClwWorld("world", 1.0, 16, 0.0, -9.81, 0.0, mats, chs)
-    
+
     if file_exists(filepath) == 0:
         return w
     raw := file_read(filepath)
     if len(raw) == 0:
         return w
-        
+
     let mut section: string = "HEADER"
     let mut line: string = ""
     let mut i: int = 0
@@ -330,7 +330,7 @@ fn clw_load(filepath: string) -> ClwWorld:
                         cz := to_int(parts[2])
                         c_sz := to_int(parts[3])
                         rle_data := parts[4]
-                        
+
                         let blks: vector[int] = []
                         // Decode RLE runs
                         let mut r_buf: string = ""
@@ -372,12 +372,12 @@ fn clw_load(filepath: string) -> ClwWorld:
                                 while k < r_cnt:
                                     blks.push(r_mat)
                                     k = k + 1
-                                    
+
                         chunk := ClwChunk(cx, cy, cz, c_sz, blks)
                         w.chunks.push(chunk)
             line = ""
         else:
             line = line + ch
         i = i + 1
-        
+
     return w

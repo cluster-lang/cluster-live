@@ -89,21 +89,21 @@ fn parse_gguf_header(raw_data: string) -> GGUFHeader:
     slen := string_length(raw_data)
     if slen < 24:
         return GGUFHeader(0, 0, 0, false)
-    
+
     // Check magic: bytes 0..3 must match "GGUF" (0x47, 0x47, 0x55, 0x46)
     m0 := byte_at(raw_data, 0)
     m1 := byte_at(raw_data, 1)
     m2 := byte_at(raw_data, 2)
     m3 := byte_at(raw_data, 3)
-    
+
     // 'G' = 71, 'U' = 85, 'F' = 70
     if m0 != 71 or m1 != 71 or m2 != 85 or m3 != 70:
         return GGUFHeader(0, 0, 0, false)
-    
+
     version := gguf_read_u32_le(raw_data, 4)
     tensor_cnt := gguf_read_u64_le(raw_data, 8)
     meta_cnt := gguf_read_u64_le(raw_data, 16)
-    
+
     return GGUFHeader(version, tensor_cnt, meta_cnt, true)
 
 // Q8_0 Block Dequantization: 32 elements per block

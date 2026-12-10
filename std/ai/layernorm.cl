@@ -35,10 +35,10 @@ fn layernorm_forward(ln: LayerNorm, x: Tensor) -> Tensor:
     x_hat := tensor_zeros(seq_len, ln.dim)
     var_inv := tensor_zeros(seq_len, 1)
     out := tensor_zeros(seq_len, ln.dim)
-    
+
     let mut r: int = 0
     let mut c: int = 0
-    
+
     r = 0
     while r < seq_len:
         // Compute mean
@@ -48,7 +48,7 @@ fn layernorm_forward(ln: LayerNorm, x: Tensor) -> Tensor:
             sum_x = sum_x + x.get(r, c)
             c = c + 1
         mean := sum_x / to_float(ln.dim)
-        
+
         // Compute variance
         let mut sum_sq: float = 0.0
         c = 0
@@ -59,7 +59,7 @@ fn layernorm_forward(ln: LayerNorm, x: Tensor) -> Tensor:
         variance := sum_sq / to_float(ln.dim)
         inv_std := 1.0 / sqrt(variance + ln.eps)
         tensor_set(var_inv, r, 0, inv_std)
-        
+
         // Normalize & Scale
         c = 0
         while c < ln.dim:
@@ -69,7 +69,7 @@ fn layernorm_forward(ln: LayerNorm, x: Tensor) -> Tensor:
             tensor_set(out, r, c, scaled)
             c = c + 1
         r = r + 1
-        
+
     ln.cached_x_hat = x_hat
     ln.cached_var_inv = var_inv
     return out
@@ -77,10 +77,10 @@ fn layernorm_forward(ln: LayerNorm, x: Tensor) -> Tensor:
 fn layernorm_backward(ln: LayerNorm, grad_out: Tensor) -> Tensor:
     seq_len := grad_out.rows()
     gx := tensor_zeros(seq_len, ln.dim)
-    
+
     let mut r: int = 0
     let mut c: int = 0
-    
+
     // 1. Gradients for gamma and beta
     c = 0
     while c < ln.dim:
@@ -94,7 +94,7 @@ fn layernorm_backward(ln: LayerNorm, grad_out: Tensor) -> Tensor:
         tensor_set(ln.ggamma, 0, c, ln.ggamma.get(0, c) + d_g)
         tensor_set(ln.gbeta, 0, c, ln.gbeta.get(0, c) + d_b)
         c = c + 1
-        
+
     // 2. Gradient for input X
     // dL/dx = (gamma / sqrt(var + eps)) * [grad_out - mean(grad_out) - x_hat * mean(grad_out * x_hat)]
     r = 0
@@ -107,10 +107,10 @@ fn layernorm_backward(ln: LayerNorm, grad_out: Tensor) -> Tensor:
             sum_gy = sum_gy + gy
             sum_gy_xhat = sum_gy_xhat + gy * ln.cached_x_hat.get(r, c)
             c = c + 1
-            
+
         inv_std := ln.cached_var_inv.get(r, 0)
         inv_d := 1.0 / to_float(ln.dim)
-        
+
         c = 0
         while c < ln.dim:
             gy := grad_out.get(r, c) * ln.gamma.get(0, c)
@@ -118,7 +118,7 @@ fn layernorm_backward(ln: LayerNorm, grad_out: Tensor) -> Tensor:
             tensor_set(gx, r, c, val)
             c = c + 1
         r = r + 1
-        
+
     return gx
 
 fn layernorm_zero_grad(ln: LayerNorm) -> void:
@@ -151,10 +151,10 @@ fn rmsnorm_forward(rms: RMSNorm, x: Tensor) -> Tensor:
     seq_len := x.rows()
     out := tensor_zeros(seq_len, rms.dim)
     rms_inv := tensor_zeros(seq_len, 1)
-    
+
     let mut r: int = 0
     let mut c: int = 0
-    
+
     r = 0
     while r < seq_len:
         let mut sum_sq: float = 0.0
@@ -171,17 +171,17 @@ fn rmsnorm_forward(rms: RMSNorm, x: Tensor) -> Tensor:
             tensor_set(out, r, c, scaled)
             c = c + 1
         r = r + 1
-        
+
     rms.cached_rms_inv = rms_inv
     return out
 
 fn rmsnorm_backward(rms: RMSNorm, grad_out: Tensor) -> Tensor:
     seq_len := grad_out.rows()
     gx := tensor_zeros(seq_len, rms.dim)
-    
+
     let mut r: int = 0
     let mut c: int = 0
-    
+
     c = 0
     while c < rms.dim:
         let mut d_w: float = 0.0
@@ -192,7 +192,7 @@ fn rmsnorm_backward(rms: RMSNorm, grad_out: Tensor) -> Tensor:
             r = r + 1
         tensor_set(rms.gweight, 0, c, rms.gweight.get(0, c) + d_w)
         c = c + 1
-        
+
     r = 0
     while r < seq_len:
         let mut sum_g_x: float = 0.0
@@ -200,7 +200,7 @@ fn rmsnorm_backward(rms: RMSNorm, grad_out: Tensor) -> Tensor:
         while c < rms.dim:
             sum_g_x = sum_g_x + grad_out.get(r, c) * rms.weight.get(0, c) * rms.cached_x.get(r, c)
             c = c + 1
-            
+
         inv_rms := rms.cached_rms_inv.get(r, 0)
         c = 0
         while c < rms.dim:
@@ -210,7 +210,7 @@ fn rmsnorm_backward(rms: RMSNorm, grad_out: Tensor) -> Tensor:
             tensor_set(gx, r, c, v)
             c = c + 1
         r = r + 1
-        
+
     return gx
 
 fn rmsnorm_zero_grad(rms: RMSNorm) -> void:

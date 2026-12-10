@@ -30,7 +30,7 @@ fn embedding_forward(emb: Embedding, tokens: vector[int]) -> Tensor:
     while i < n:
         emb.cached_tokens.push(tokens[i])
         i = i + 1
-        
+
     out := tensor_zeros(n, emb.dim)
     i = 0
     while i < n:

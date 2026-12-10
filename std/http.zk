@@ -394,4 +394,3 @@ fn http_client_post(host: string, port: int, path: string, ctype: string, body: 
 // Start the multi-worker io_uring/epoll HTTP reactor on port serving static body.
 fn http_serve_fast(port: int, body: string):
     server_start(port, body)
-
