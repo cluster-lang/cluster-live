@@ -202,9 +202,9 @@ fn sha256_bytes(msg_bytes: vector[int]) -> vector[int]:
     hi := (bit_len >> 32) & mask
     lo := bit_len & mask
     list_push(bytes, (hi >> 24) & 255); list_push(bytes, (hi >> 16) & 255)
-    list_push(bytes, (hi >> 8) & 255);  list_push(bytes, hi & 255)
+    list_push(bytes, (hi >> 8) & 255); list_push(bytes, hi & 255)
     list_push(bytes, (lo >> 24) & 255); list_push(bytes, (lo >> 16) & 255)
-    list_push(bytes, (lo >> 8) & 255);  list_push(bytes, lo & 255)
+    list_push(bytes, (lo >> 8) & 255); list_push(bytes, lo & 255)
 
     h0 := 1779033703
     h1 := 3144134277

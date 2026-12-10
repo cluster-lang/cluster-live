@@ -56,7 +56,7 @@ fn mha_forward(mha: MultiHeadAttention, x: Tensor, is_causal: int) -> Tensor:
     mha.cached_q = q
     mha.cached_k = k
     mha.cached_v = v
-    
+
     kt := k.transpose()
     scores := (q @ kt) * mha.scale
     seq_len := x.rows()
@@ -68,7 +68,7 @@ fn mha_forward(mha: MultiHeadAttention, x: Tensor, is_causal: int) -> Tensor:
                 tensor_set(scores, r, c, -10000.0)
                 c = c + 1
             r = r + 1
-            
+
     attn := scores.softmax()
     mha.cached_attn = attn
     context := attn @ v
@@ -81,17 +81,17 @@ fn mha_backward(mha: MultiHeadAttention, grad_out: Tensor) -> Tensor:
     ctx_t := mha.cached_context.transpose()
     g_wo := ctx_t @ grad_out
     mha.gw_o = mha.gw_o + g_wo
-    
+
     // 2. Gradients for Context
     wo_t := mha.w_o.transpose()
     g_context := grad_out @ wo_t
-    
+
     // 3. Gradients for V and Attn
     attn_t := mha.cached_attn.transpose()
     g_v := attn_t @ g_context
     vt := mha.cached_v.transpose()
     g_attn := g_context @ vt
-    
+
     // 4. Backward through row-wise Softmax
     seq_len := mha.cached_x.rows()
     g_scores := tensor_zeros(seq_len, seq_len)
@@ -109,18 +109,18 @@ fn mha_backward(mha: MultiHeadAttention, grad_out: Tensor) -> Tensor:
             tensor_set(g_scores, r, c, gs)
             c = c + 1
         r = r + 1
-        
+
     // 5. Gradients for Q and K
     g_q := g_scores @ mha.cached_k
     gst := g_scores.transpose()
     g_k := gst @ mha.cached_q
-    
+
     // 6. Gradients for projection weights W_q, W_k, W_v
     xt := mha.cached_x.transpose()
     mha.gw_q = mha.gw_q + (xt @ g_q)
     mha.gw_k = mha.gw_k + (xt @ g_k)
     mha.gw_v = mha.gw_v + (xt @ g_v)
-    
+
     // 7. Gradients for input X
     wqt := mha.w_q.transpose()
     wkt := mha.w_k.transpose()

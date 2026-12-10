@@ -89,7 +89,7 @@ fn cl_model_save(filepath: string, &m: ClmModel) -> int:
     let mut out: string = "CLM/1.0\n"
     out = out + "NAME|" + m.name + "\n"
     out = out + "ARCH|" + m.arch + "\n"
-    
+
     // Hyperparameters section
     let mut i: int = 0
     while i < len(m.param_keys):
@@ -97,7 +97,7 @@ fn cl_model_save(filepath: string, &m: ClmModel) -> int:
         i = i + 1
     out = out + "TENSORS|" + str(len(m.tensors)) + "\n"
     out = out + "===\n"
-    
+
     // Tensors section
     let mut t_idx: int = 0
     while t_idx < len(m.tensors):
@@ -105,7 +105,7 @@ fn cl_model_save(filepath: string, &m: ClmModel) -> int:
         t := t_entry.data
         r_count := t.rows()
         c_count := t.cols()
-        
+
         let mut line: string = "TENSOR|" + t_entry.name + "|" + str(r_count) + "|" + str(c_count) + "|"
         let mut r: int = 0
         while r < r_count:
@@ -119,28 +119,28 @@ fn cl_model_save(filepath: string, &m: ClmModel) -> int:
             r = r + 1
         out = out + line + "\n"
         t_idx = t_idx + 1
-        
+
     return file_write(filepath, out)
 
 fn cl_model_load(filepath: string) -> ClmModel:
     res_m := cl_model_new("unnamed", "custom")
     if file_exists(filepath) == 0:
         return res_m
-        
+
     raw := file_read(filepath)
     if len(raw) == 0:
         return res_m
-        
+
     let mut in_data: int = 0
     let mut cur_line: string = ""
     let mut i: int = 0
-    
+
     while i < len(raw):
         ch := char_at(raw, i)
         if ch == "\n":
             line := cur_line
             cur_line = ""
-            
+
             if line == "===" or line == "---":
                 in_data = 1
             elif in_data == 0:
@@ -180,13 +180,13 @@ fn cl_model_load(filepath: string) -> ClmModel:
                         else:
                             p_buf = p_buf + c_ch
                         s_idx = s_idx + 1
-                        
+
                     if len(parts) == 4:
                         t_name := parts[0]
                         t_rows := to_int(parts[1])
                         t_cols := to_int(parts[2])
                         t_data := tensor_zeros(t_rows, t_cols)
-                        
+
                         vals_str := parts[3]
                         let mut v_buf: string = ""
                         let mut vr: int = 0
@@ -208,10 +208,10 @@ fn cl_model_load(filepath: string) -> ClmModel:
                             v_idx = v_idx + 1
                         if len(v_buf) > 0 and vr < t_rows and vc < t_cols:
                             tensor_set(t_data, vr, vc, to_float(v_buf))
-                            
+
                         cl_model_add_tensor(res_m, t_name, t_data)
         else:
             cur_line = cur_line + ch
         i = i + 1
-        
+
     return res_m

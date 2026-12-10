@@ -33,21 +33,21 @@ fn adamw_step_tensor(opt: AdamW, state: AdamWState, param: Tensor, grad: Tensor)
     // Update step count
     opt.step_num = opt.step_num + 1
     t := to_float(opt.step_num)
-    
+
     // Bias correction factors
     bc1 := 1.0 - pow(opt.beta1, t)
     bc2 := 1.0 - pow(opt.beta2, t)
-    
+
     let mut inv_bc1: float = 1.0
     if bc1 > 0.000000000001:
         inv_bc1 = 1.0 / bc1
     let mut inv_bc2: float = 1.0
     if bc2 > 0.000000000001:
         inv_bc2 = 1.0 / bc2
-    
+
     rows := param.rows()
     cols := param.cols()
-    
+
     let mut r: int = 0
     let mut c: int = 0
     while r < rows:
@@ -55,26 +55,26 @@ fn adamw_step_tensor(opt: AdamW, state: AdamWState, param: Tensor, grad: Tensor)
         while c < cols:
             g := grad.get(r, c)
             p := param.get(r, c)
-            
+
             // Decoupled weight decay: p = p - lr * weight_decay * p
             p_decayed := p - opt.lr * opt.weight_decay * p
-            
+
             // First moment: m = beta1 * m + (1 - beta1) * g
             m_val := opt.beta1 * state.m.get(r, c) + (1.0 - opt.beta1) * g
             tensor_set(state.m, r, c, m_val)
-            
+
             // Second moment: v = beta2 * v + (1 - beta2) * g^2
             v_val := opt.beta2 * state.v.get(r, c) + (1.0 - opt.beta2) * g * g
             tensor_set(state.v, r, c, v_val)
-            
+
             // Corrected moments
             m_hat := m_val * inv_bc1
             v_hat := v_val * inv_bc2
-            
+
             // Parameter update
             p_updated := p_decayed - (opt.lr * m_hat) / (sqrt(v_hat) + opt.eps)
             tensor_set(param, r, c, p_updated)
-            
+
             c = c + 1
         r = r + 1
 

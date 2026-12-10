@@ -206,7 +206,7 @@ fn cld_parse_text(content: string) -> CldDoc:
     doc := cld_new()
     lines := cld_split(content, "\n")
     let total_lines: int = len(lines)
-    
+
     let mut in_header: int = 1
     let mut in_code_block: int = 0
     let mut code_buf: string = ""
@@ -223,7 +223,7 @@ fn cld_parse_text(content: string) -> CldDoc:
                 in_header = 0
                 line_idx = line_idx + 1
                 continue
-            
+
             // Key|Value or Key: Value
             if len(trimmed) > 0:
                 sep_idx := -1
@@ -235,7 +235,7 @@ fn cld_parse_text(content: string) -> CldDoc:
                         sep_idx = ci
                         break
                     ci = ci + 1
-                
+
                 if sep_idx > 0:
                     key := cld_trim(substring(trimmed, 0, sep_idx))
                     val := cld_trim(substring(trimmed, sep_idx + 1, trim_len - sep_idx - 1))
@@ -321,7 +321,7 @@ fn cld_parse_text(content: string) -> CldDoc:
             let mut isl_name: string = "Widget"
             let mut isl_dir: string = "load"
             let mut isl_props: string = ""
-            
+
             // Extract attributes from tag
             attrs := cld_split(trimmed, " ")
             let mut ai: int = 1
@@ -489,20 +489,20 @@ fn cld_pack(&doc: CldDoc) -> string:
     let mut out: string = "CLD/1.0\n"
     out = out + "META|" + doc.meta.title + "|" + doc.meta.author + "|" + doc.meta.date + "|" + doc.meta.layout + "|" + doc.meta.tags + "|" + doc.meta.slug + "|" + doc.meta.description + "\n"
     out = out + "BLOCKS_COUNT|" + str(len(doc.blocks)) + "\n"
-    
+
     let mut bi: int = 0
     while bi < len(doc.blocks):
         b := doc.blocks[bi]
         out = out + "BLOCK|" + b.kind + "|" + b.extra + "|" + b.content + "\n"
         bi = bi + 1
-    
+
     out = out + "ISLANDS_COUNT|" + str(len(doc.islands)) + "\n"
     let mut ii: int = 0
     while ii < len(doc.islands):
         isl := doc.islands[ii]
         out = out + "ISLAND|" + isl.name + "|" + isl.directive + "|" + isl.props + "|" + isl.fallback + "\n"
         ii = ii + 1
-    
+
     out = out + "END_CLD\n"
     return out
 
@@ -512,7 +512,7 @@ fn cld_unpack(raw_bytes: string) -> CldDoc:
     let total: int = len(lines)
     if total < 2:
         return doc
-    
+
     let mut i: int = 0
     while i < total:
         line := lines[i]
@@ -562,7 +562,7 @@ fn cld_render_blocks(&doc: CldDoc) -> string:
 
     while bi < total:
         b := doc.blocks[bi]
-        
+
         // Handle list wrapper
         if b.kind == "list":
             if in_list == 0:
@@ -602,7 +602,7 @@ fn cld_render_blocks(&doc: CldDoc) -> string:
                             out = out + "  <th>" + cld_inline_html(cell) + "</th>\n"
                         hi = hi + 1
                     out = out + "</tr>\n</thead>\n<tbody>\n"
-                    
+
                     let mut ri: int = 1
                     while ri < len(t_lines):
                         row_line := t_lines[ri]
@@ -632,7 +632,7 @@ fn cld_render_blocks(&doc: CldDoc) -> string:
                     sheet_html = sheet_html + "  <div class=\"cluster-sheet-container\">\n"
                     sheet_html = sheet_html + "    <table class=\"cluster-sheet-table\">\n"
                     sheet_html = sheet_html + "      <thead>\n        <tr>\n"
-                    
+
                     h_cols := cld_split(t_lines[0], "|")
                     let mut hi: int = 0
                     let mut valid_col: int = 0
@@ -643,7 +643,7 @@ fn cld_render_blocks(&doc: CldDoc) -> string:
                             valid_col = valid_col + 1
                         hi = hi + 1
                     sheet_html = sheet_html + "        </tr>\n      </thead>\n      <tbody>\n"
-                    
+
                     let mut ri: int = 1
                     let mut row_count: int = 0
                     while ri < len(t_lines):
@@ -661,7 +661,7 @@ fn cld_render_blocks(&doc: CldDoc) -> string:
                             sheet_html = sheet_html + "        </tr>\n"
                             row_count = row_count + 1
                         ri = ri + 1
-                    
+
                     sheet_html = sheet_html + "      </tbody>\n    </table>\n  </div>\n"
                     sheet_html = sheet_html + "  <div class=\"cluster-sheet-footer\">\n"
                     sheet_html = sheet_html + "    <span class=\"cluster-sheet-count\">Total: " + str(row_count) + " entries</span>\n"
@@ -678,7 +678,7 @@ fn cld_render_blocks(&doc: CldDoc) -> string:
                 elif cp_type == "tip": cp_icon = "💡"
                 elif cp_type == "danger": cp_icon = "🚨"
                 elif cp_type == "important": cp_icon = "❗"
-                
+
                 out = out + "<div class=\"cluster-callout callout-" + cp_type + "\">\n"
                 out = out + "  <div class=\"callout-header\"><span class=\"callout-icon\">" + cp_icon + "</span> <strong>" + cp_title + "</strong></div>\n"
                 out = out + "  <div class=\"callout-body\"><p>" + cld_inline_html(b.content) + "</p></div>\n"
@@ -706,7 +706,7 @@ fn cld_render_blocks(&doc: CldDoc) -> string:
                     ti = ti + 1
                 if len(tab_names) > 0:
                     tab_bodies.push(cur_body)
-                
+
                 out = out + "<div class=\"cluster-tabs-wrapper\">\n"
                 out = out + "  <div class=\"cluster-tabs-header\">\n"
                 let mut hti: int = 0
@@ -744,7 +744,7 @@ fn cld_render_blocks(&doc: CldDoc) -> string:
                     dir = parts[0]
                 if len(parts) >= 2:
                     props = parts[1]
-                
+
                 out = out + "<cluster-island data-island=\"" + b.content + "\" data-client=\"" + dir + "\" " + props + ">\n"
                 out = out + "  <!-- Astro-style Island Component: " + b.content + " (" + dir + ") -->\n"
                 out = out + "  <div class=\"cluster-island-placeholder\" id=\"island-" + cld_slugify(b.content) + "\">\n"

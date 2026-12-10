@@ -149,12 +149,12 @@ fn flash_attention(q: tensor, k: tensor, v: tensor, scale: float, is_causal: int
     D := q.cols()
     V_dim := v.cols()
     out := tensor_zeros(S, V_dim)
-    
+
     let mut i: int = 0
     while i < S:
         let mut m_prev: float = -1000000.0
         let mut l_prev: float = 0.0
-        
+
         let mut j: int = 0
         while j < S:
             if is_causal == 1 and j > i:
@@ -166,26 +166,26 @@ fn flash_attention(q: tensor, k: tensor, v: tensor, scale: float, is_causal: int
                     score = score + (q.get(i, d) * k.get(j, d))
                     d = d + 1
                 score = score * scale
-                
+
                 let mut m_curr: float = m_prev
                 if score > m_curr:
                     m_curr = score
-                
+
                 exp_prev := exp(m_prev - m_curr)
                 exp_score := exp(score - m_curr)
                 l_curr := (l_prev * exp_prev) + exp_score
-                
+
                 let mut vd: int = 0
                 while vd < V_dim:
                     cur_val := out.get(i, vd)
                     new_val := (cur_val * exp_prev) + (exp_score * v.get(j, vd))
                     out.set(i, vd, new_val)
                     vd = vd + 1
-                
+
                 m_prev = m_curr
                 l_prev = l_curr
                 j = j + 1
-        
+
         if l_prev > 0.000001:
             inv_l := 1.0 / l_prev
             let mut vd: int = 0
@@ -201,7 +201,7 @@ fn gemm_q8_0(act: tensor, n_cols: int, &q_weights: vector[int], &scales: vector[
     K := act.cols()
     out := tensor_zeros(M, n_cols)
     blocks_per_col := (K + 31) / 32
-    
+
     let mut r: int = 0
     while r < M:
         let mut c: int = 0
@@ -232,7 +232,7 @@ fn gemm_q4_0(act: tensor, n_cols: int, &qnibbles: vector[int], &scales: vector[f
     K := act.cols()
     out := tensor_zeros(M, n_cols)
     blocks_per_col := (K + 31) / 32
-    
+
     let mut r: int = 0
     while r < M:
         let mut c: int = 0

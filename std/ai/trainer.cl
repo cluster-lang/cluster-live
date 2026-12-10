@@ -75,7 +75,7 @@ fn load_tensor_into(line: string, dst: Tensor) -> void:
         i = i + 1
     if colon_idx < 0:
         return
-        
+
     data_str := substring(line, colon_idx + 1, len(line) - (colon_idx + 1))
     let mut cur: string = ""
     let mut r: int = 0
@@ -105,7 +105,7 @@ fn load_checkpoint(filepath: string, tensors: vector[Tensor]) -> int:
     raw := file_read(filepath)
     if len(raw) == 0:
         return 0
-        
+
     let mut line: string = ""
     let mut t_idx: int = 0
     let mut i: int = 0

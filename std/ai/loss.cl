@@ -13,7 +13,7 @@ fn cross_entropy_loss(logits: Tensor, targets: vector[int]) -> float:
     seq_len := logits.rows()
     vocab_size := logits.cols()
     let mut total_loss: float = 0.0
-    
+
     let mut r: int = 0
     while r < seq_len:
         target_idx := targets[r]
@@ -26,19 +26,19 @@ fn cross_entropy_loss(logits: Tensor, targets: vector[int]) -> float:
                 if v > max_val:
                     max_val = v
                 c = c + 1
-                
+
             // Compute sum of exp
             let mut sum_exp: float = 0.0
             c = 0
             while c < vocab_size:
                 sum_exp = sum_exp + exp(logits.get(r, c) - max_val)
                 c = c + 1
-                
+
             // log(softmax(x_target)) = x_target - max - log(sum_exp)
             log_prob := (logits.get(r, target_idx) - max_val) - log(sum_exp)
             total_loss = total_loss - log_prob
         r = r + 1
-        
+
     return total_loss / to_float(seq_len)
 
 fn cross_entropy_backward(logits: Tensor, targets: vector[int]) -> Tensor:
@@ -48,7 +48,7 @@ fn cross_entropy_backward(logits: Tensor, targets: vector[int]) -> Tensor:
     vocab_size := logits.cols()
     probs := logits.softmax()
     inv_s := 1.0 / to_float(seq_len)
-    
+
     let mut r: int = 0
     while r < seq_len:
         target_idx := targets[r]
@@ -61,7 +61,7 @@ fn cross_entropy_backward(logits: Tensor, targets: vector[int]) -> Tensor:
             tensor_set(probs, r, c, grad_val * inv_s)
             c = c + 1
         r = r + 1
-        
+
     return probs
 
 fn mse_loss(preds: Tensor, targets: Tensor) -> float:

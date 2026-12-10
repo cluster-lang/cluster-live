@@ -61,7 +61,7 @@ fn cls_validate(&s: ClsSchema, &doc: ClbDoc) -> int:
     while i < len(s.fields):
         let f: ClsFieldRule = s.fields[i]
         has_field := clb_has(doc, f.name)
-        
+
         // 1. Required check
         if f.required == 1 and has_field == 0:
             s.errors.push("validation error: missing required field '" + f.name + "'")
@@ -103,7 +103,7 @@ fn cls_validate(&s: ClsSchema, &doc: ClbDoc) -> int:
                     s.errors.push("field '" + f.name + "' has invalid enum value '" + v_str + "'")
                     is_valid = 0
         i = i + 1
-        
+
     return is_valid
 
 fn cls_get_errors(&s: ClsSchema) -> string:
@@ -126,7 +126,7 @@ fn cls_save(filepath: string, &s: ClsSchema) -> int:
             if e_i < len(f.enums) - 1:
                 enum_str = enum_str + ","
             e_i = e_i + 1
-            
+
         line := "FIELD|" + f.name + "|" + f.ftype + "|" + str(f.required) + "|" + str(f.min_val) + "|" + str(f.max_val) + "|" + str(f.min_len) + "|" + str(f.max_len) + "|" + f.must_contain + "|" + enum_str
         out = out + line + "\n"
         i = i + 1
@@ -139,7 +139,7 @@ fn cls_load(filepath: string) -> ClsSchema:
     raw := file_read(filepath)
     if len(raw) == 0:
         return s
-        
+
     let mut in_data: int = 0
     let mut line: string = ""
     let mut i: int = 0
@@ -166,7 +166,7 @@ fn cls_load(filepath: string) -> ClsSchema:
                             p_buf = p_buf + c
                         j = j + 1
                     parts.push(p_buf)
-                    
+
                     if len(parts) >= 9:
                         f_name := parts[0]
                         f_type := parts[1]
@@ -176,7 +176,7 @@ fn cls_load(filepath: string) -> ClsSchema:
                         min_l := to_int(parts[5])
                         max_l := to_int(parts[6])
                         must_c := parts[7]
-                        
+
                         let mut enums: vector[string] = []
                         enum_raw := parts[8]
                         if len(enum_raw) > 0:
@@ -192,7 +192,7 @@ fn cls_load(filepath: string) -> ClsSchema:
                                 k = k + 1
                             if len(e_buf) > 0:
                                 enums.push(e_buf)
-                                
+
                         rule := ClsFieldRule(f_name, f_type, f_req, min_v, max_v, min_l, max_l, must_c, enums)
                         s.fields.push(rule)
             line = ""

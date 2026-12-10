@@ -32,7 +32,7 @@ fn linear_forward(layer: LinearLayer, x: Tensor) -> Tensor:
     layer.cached_input = x.clone()
     seq_len := x.rows()
     out := x @ layer.weights
-    
+
     let mut r: int = 0
     let mut c: int = 0
     while r < seq_len:
@@ -45,14 +45,14 @@ fn linear_forward(layer: LinearLayer, x: Tensor) -> Tensor:
 
 fn linear_backward(layer: LinearLayer, grad_out: Tensor) -> Tensor:
     seq_len := grad_out.rows()
-    
+
     // 1. dW = X^T @ dY
     xt := layer.cached_input.transpose()
     dw := xt @ grad_out
     layer.grad_weights = layer.grad_weights + dw
     tensor_free(xt)
     tensor_free(dw)
-    
+
     // 2. db = sum_rows(dY)
     let mut c: int = 0
     let mut r: int = 0
@@ -64,7 +64,7 @@ fn linear_backward(layer: LinearLayer, grad_out: Tensor) -> Tensor:
             r = r + 1
         tensor_set(layer.grad_bias, 0, c, layer.grad_bias.get(0, c) + sum_b)
         c = c + 1
-        
+
     // 3. dX = dY @ W^T
     wt := layer.weights.transpose()
     dx := grad_out @ wt
